@@ -18,7 +18,9 @@
   }
   status.textContent='资源加载完成，正在启动游戏…';
   const blob=new Blob(buffers,{type:'text/html;charset=utf-8'});
-  const url=URL.createObjectURL(blob);
+  let gameHTML=await blob.text();
+  if(!gameHTML.includes('iphone-duo-compat')) gameHTML=gameHTML.replace('</head>',"<style id=\"iphone-duo-compat\">\nhtml,body{width:100%;min-height:100%;min-height:100dvh;overscroll-behavior:none}\nbody{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}\n#game{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}\n@media(max-aspect-ratio:11/10){#game{width:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.89));max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}}\n@media(min-aspect-ratio:11/10){#game{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}}\n@media(horizontal-viewport-segments:2){body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}}\n@media(vertical-viewport-segments:2){body{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}}\n</style>"+'</head>');
+  const url=URL.createObjectURL(new Blob([gameHTML],{type:'text/html;charset=utf-8'}));
   location.replace(url);
  }catch(e){status.textContent='游戏加载失败';detail.textContent=e.message+'。请刷新页面，或稍后重试。';}
 })();

@@ -10,7 +10,14 @@ self.addEventListener('fetch',e=>{
   const hit=await c.match(e.request);
   if(!nav&&hit)return hit;
   try{
-   const res=await fetch(e.request);
+   let res=await fetch(e.request);
+   const gamePage=nav&&(u.pathname.includes('/games/wuyehuayuan/')||u.pathname.includes('/games/dawang/'));
+   if(res.ok&&gamePage&&res.headers.get('content-type')?.includes('text/html')){
+    let html=await res.text();
+    const scriptURL=new URL('autosave.js',self.registration.scope).href;
+    if(!html.includes(scriptURL))html=html.replace('</body>', '<script src="'+scriptURL+'"></script></body>');
+    res=new Response(html,{status:res.status,statusText:res.statusText,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+   }
    if(res.ok&&(nav||u.pathname.includes('/games/')||u.pathname.endsWith('/index.html')||u.pathname.includes('/app/')))c.put(e.request,res.clone()).catch(()=>{});
    return res;
   }catch(err){

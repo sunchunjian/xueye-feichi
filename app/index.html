@@ -9,6 +9,40 @@
 *{box-sizing:border-box}html{background:#0b1421}body{margin:0;min-height:100svh;color:#f8eac4;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(ellipse at 50% 0,#29485a,#0b1421 68%);padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)}
 main{max-width:760px;margin:auto;padding:34px 0 40px}.brand{text-align:center;padding:24px 8px 30px}.emblem{font-size:48px;filter:drop-shadow(0 0 16px #c8e58a66)}h1{font-family:Georgia,"STKaiti",serif;font-size:clamp(30px,7vw,48px);margin:10px 0;color:#ffe9ad;letter-spacing:.08em} .sub{color:#b6c9c4;font-size:14px;letter-spacing:.18em}
 h2{font-size:17px;color:#d5e6c7;margin:24px 4px 12px}.games{display:grid;gap:14px}.game{display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit;padding:18px;border:1px solid #c9b37a66;border-radius:18px;background:linear-gradient(135deg,#1b3444ed,#132337ed);box-shadow:0 10px 26px #0003;min-height:100px}.game:active{transform:scale(.985)}.art{width:62px;height:62px;display:grid;place-items:center;border-radius:16px;background:radial-gradient(circle,#567c6a,#213c42);font-size:32px;flex:none}.game:nth-child(2) .art{background:radial-gradient(circle,#6b4d64,#30223d)}.game:nth-child(3) .art{background:radial-gradient(circle,#7a663d,#382b28)}.info{min-width:0;flex:1}.name{font-weight:850;font-size:18px;color:#ffebbd}.desc{font-size:13px;color:#b8cbc5;margin-top:6px;line-height:1.5}.arrow{font-size:24px;color:#f0cf82}.badge{display:inline-block;font-size:11px;color:#a6e2bd;border:1px solid #79c99b77;border-radius:20px;padding:2px 8px;margin-top:7px}.badge.soon{color:#f5ce86;border-color:#d7ae6377}.install{margin-top:24px;padding:18px;border:1px solid #91c4b05c;border-radius:16px;background:#102a32aa;line-height:1.7}.install b{color:#ffe5a1}.install button{display:block;margin-top:12px;border:0;border-radius:30px;padding:12px 18px;background:linear-gradient(#ffe5a0,#e8b85d);color:#392b20;font-weight:800;font-size:15px;width:100%}.note{text-align:center;color:#829d9c;font-size:12px;margin:22px 0 0}
+
+/* Foldable iPhone / iPhone Duo: adapt by available CSS viewport, not device name. */
+.games{grid-template-columns:minmax(0,1fr)}
+.game{min-width:0}
+@media (min-width:640px){
+ main{padding:clamp(34px,6vh,72px) 24px 48px}
+ .brand{padding:20px 8px 38px}
+ .games{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .game{min-height:150px;align-items:flex-start;flex-wrap:wrap;gap:12px}
+ .art{width:54px;height:54px}
+ .info{flex-basis:calc(100% - 76px)}
+ .arrow{margin-left:auto;align-self:flex-end}
+ .install{max-width:620px;margin:28px auto 0}
+}
+@media (min-width:850px){
+ main{max-width:1040px}
+ .games{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .game{display:flex;flex-direction:column;min-height:210px;align-items:flex-start}
+ .info{flex:1}
+ .arrow{align-self:flex-end}
+}
+@media (max-height:460px){
+ main{padding-top:12px;padding-bottom:16px}
+ .brand{padding:8px 8px 14px}
+ .emblem{font-size:30px}h1{font-size:30px;margin:4px 0}
+ .games{gap:8px}.game{min-height:90px;padding:12px}
+ .install{margin-top:12px;padding:12px}
+}
+@media (vertical-viewport-segments:2){
+ body{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+}
+@media (horizontal-viewport-segments:2){
+ body{padding-top:max(env(safe-area-inset-top),18px);padding-bottom:max(env(safe-area-inset-bottom),18px)}
+}
 </style></head><body><main>
 <header class="brand"><div class="emblem">✦ 🌿 ✦</div><h1>雾夜花园</h1><div class="sub">独立游戏中心 · GAME COLLECTION</div></header>
 <h2>选择一款游戏</h2><section class="games">

@@ -1,0 +1,19 @@
+{
+  "name": "雾夜花园·游戏中心",
+  "short_name": "雾夜花园",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1421",
+  "theme_color": "#101c2b",
+  "description": "雾夜花园独立游戏中心",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

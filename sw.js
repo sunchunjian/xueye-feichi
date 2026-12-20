@@ -1,5 +1,5 @@
 const CACHE='mist-garden-offline-v2';
-const SHELL=['./app/','./app/index.html','./app/manifest.webmanifest','./app/icon.svg'];
+const SHELL=['./app/','./app/index.html','./app/manifest.webmanifest','./app/icon.svg','./autosave.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

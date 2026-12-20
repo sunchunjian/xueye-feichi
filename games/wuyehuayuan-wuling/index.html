@@ -23,6 +23,9 @@
   // Update the tower-defense checkpoint logic in the assembled game.
   const edits=[["if(now-saved>4000)","if(now-saved>1000)"],["<div class=\"wHeader\">","<div class=\"wHeader\"><small id=\"wSaveStatus\" style=\"color:#b8e4bb;font-size:12px\">自动存档已开启</small>"],["function save(){\n if(!b||!p)return;\n p.cp=['fight','gap'].includes(b.phase)?W.checkpoint(b):null;fallback=JSON.stringify(p);\n try{localStorage.setItem(key,fallback)}catch{noSave=true}\n}","function save(){\n if(!b||!p)return;\n p.cp=['fight','gap'].includes(b.phase)?W.checkpoint(b):null;\n try{\n  fallback=JSON.stringify(p);localStorage.setItem(key,fallback);noSave=false;\n  const label=$('wSaveStatus');if(label){label.textContent='已自动保存 · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});label.style.color='#b8e4bb'}\n }catch{\n  noSave=true;const label=$('wSaveStatus');if(label){label.textContent='保存失败，请检查浏览器存储空间';label.style.color='#ff9a83'}\n }\n}"],["window.addEventListener('pagehide',save)","document.addEventListener('click',()=>setTimeout(save,0),true);\n window.addEventListener('pagehide',save)"]];
   for(const [before,after] of edits){if(!gameHTML.includes(before)){console.warn('存档模块未匹配');continue}gameHTML=gameHTML.replace(before,after)}
+  const saveURL=new URL('full-save.js',location.href).href;
+  const saveTag='<scr'+'ipt src="'+saveURL+'"></scr'+'ipt>';
+  gameHTML=gameHTML.replace('</body>',saveTag+'</body>');
   document.open();document.write(gameHTML);document.close();
  }catch(e){status.textContent='游戏加载失败';detail.textContent=e.message+'。请刷新页面，或稍后重试。';}
 })();

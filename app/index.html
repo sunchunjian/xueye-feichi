@@ -51,8 +51,34 @@ h2{font-size:17px;color:#d5e6c7;margin:24px 4px 12px}.games{display:grid;gap:14p
 <a class="game" href="../"><div class="art">🍜</div><div class="info"><div class="name">大胃王 · 暴风吸入</div><div class="desc">快速反应，挑战你的进食纪录。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 </section>
 <aside class="install"><b>安装到 iPhone 主屏幕</b><br>用 Safari 打开本页，点底部「分享」→「添加到主屏幕」，以后点击桌面图标即可全屏进入游戏中心。<button id="install" hidden>安装游戏中心</button></aside>
-<p class="note">无需上架 App Store · 无需越狱 · 游戏内容由网站更新</p>
+<aside class="install offline"><b>离线游玩准备</b><br>首次请在有 Wi‑Fi 时下载游戏资源（约 70MB）。下载完成后，支持的浏览器可在断网时启动已缓存的游戏。<button id="offlineBtn">下载三款游戏供离线使用</button><div id="offlineStatus" role="status" style="margin-top:10px;color:#b6c9c4;font-size:13px">尚未下载离线资源</div></aside>\n<p class="note">无需上架 App Store · 无需越狱 · 游戏内容由网站更新</p>
 </main><script>
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(e=>{const n=document.querySelector('#offlineStatus');if(n)n.textContent='离线缓存初始化失败：'+e.message}))}
+const offlineFiles=[
+ '../games/wuyehuayuan/index.html',
+ '../index.html',
+ '../games/wuyehuayuan-wuling/index.html',
+ ...['part-01.bin','part-02.bin','part-03.bin','part-04.bin','part-05.bin','part-06.bin'].map(n=>'../games/wuyehuayuan-wuling/'+n)
+];
+document.querySelector('#offlineBtn')?.addEventListener('click',async()=>{
+ const btn=document.querySelector('#offlineBtn'),status=document.querySelector('#offlineStatus');
+ btn.disabled=true;let done=0;
+ try{
+  if(!('caches' in window))throw new Error('当前浏览器不支持离线缓存，请使用最新版 Safari');
+  const cache=await caches.open('mist-garden-offline-v1');
+  for(const path of offlineFiles){
+   status.textContent='正在下载离线资源 '+(done+1)+' / '+offlineFiles.length+'：'+path.split('/').pop();
+   const url=new URL(path,location.href).href;
+   let res=await fetch(url,{cache:'reload'});
+   if(!res.ok)throw new Error(path+' 下载失败（HTTP '+res.status+'）');
+   await cache.put(url,res.clone());done++;
+   status.textContent='已缓存 '+done+' / '+offlineFiles.length+' 个文件';
+  }
+  localStorage.setItem('mist-garden-offline-ready','1');
+  status.textContent='离线资源已下载完成。建议保持联网重新打开三款游戏各一次，再尝试断网启动。';
+  btn.textContent='重新检查 / 更新离线资源';
+ }catch(e){status.textContent='下载中断：'+e.message+'。请保持联网后重试；已完成的文件会保留。'}
+ finally{btn.disabled=false}
+});
 let promptEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;const b=document.querySelector('#install');b.hidden=false;b.onclick=async()=>{promptEvent.prompt();await promptEvent.userChoice;b.hidden=true;promptEvent=null}})
 </script></body></html>

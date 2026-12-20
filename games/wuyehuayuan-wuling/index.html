@@ -10,7 +10,7 @@
   const buffers=[];let done=0;
   for(const name of parts){
    status.textContent='正在加载游戏资源 '+(done+1)+' / '+parts.length;
-   const res=await fetch('./'+name,{cache:'force-cache'});
+   let res=await fetch('./'+name,{cache:'no-store'});\n   if(!res.ok){ res=await fetch('https://raw.githubusercontent.com/sunchunjian/xueye-feichi/main/games/wuyehuayuan-wuling/'+name,{cache:'no-store'}); }
    if(!res.ok) throw new Error('资源 '+name+' 加载失败（HTTP '+res.status+'）');
    const buf=await res.arrayBuffer();buffers.push(buf);done++;
    fill.style.width=(done/parts.length*100)+'%';

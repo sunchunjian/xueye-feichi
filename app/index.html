@@ -55,6 +55,7 @@ h2{font-size:17px;color:#d5e6c7;margin:24px 4px 12px}.games{display:grid;gap:14p
 </main><script>
 if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{for(const reg of await navigator.serviceWorker.getRegistrations()){if(new URL(reg.scope).pathname.endsWith('/app/'))await reg.unregister()}await navigator.serviceWorker.register('../sw.js?v=2',{scope:'../'})}catch(e){const n=document.querySelector('#offlineStatus');if(n)n.textContent='离线缓存初始化失败：'+e.message}})}
 const offlineFiles=[
+ '../autosave.js',
  '../games/wuyehuayuan/index.html',
  '../index.html',
  '../games/wuyehuayuan-wuling/index.html',

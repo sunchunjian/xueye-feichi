@@ -53,7 +53,7 @@ h2{font-size:17px;color:#d5e6c7;margin:24px 4px 12px}.games{display:grid;gap:14p
 <aside class="install"><b>安装到 iPhone 主屏幕</b><br>用 Safari 打开本页，点底部「分享」→「添加到主屏幕」，以后点击桌面图标即可全屏进入游戏中心。<button id="install" hidden>安装游戏中心</button></aside>
 <aside class="install offline"><b>离线游玩准备</b><br>首次请在有 Wi‑Fi 时下载游戏资源（约 70MB）。下载完成后，支持的浏览器可在断网时启动已缓存的游戏。<button id="offlineBtn">下载三款游戏供离线使用</button><div id="offlineStatus" role="status" style="margin-top:10px;color:#b6c9c4;font-size:13px">尚未下载离线资源</div></aside>\n<p class="note">无需上架 App Store · 无需越狱 · 游戏内容由网站更新</p>
 </main><script>
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(e=>{const n=document.querySelector('#offlineStatus');if(n)n.textContent='离线缓存初始化失败：'+e.message}))}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{for(const reg of await navigator.serviceWorker.getRegistrations()){if(new URL(reg.scope).pathname.endsWith('/app/'))await reg.unregister()}await navigator.serviceWorker.register('../sw.js?v=2',{scope:'../'})}catch(e){const n=document.querySelector('#offlineStatus');if(n)n.textContent='离线缓存初始化失败：'+e.message}})}
 const offlineFiles=[
  '../games/wuyehuayuan/index.html',
  '../index.html',

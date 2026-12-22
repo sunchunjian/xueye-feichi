@@ -15,8 +15,9 @@ canvas{width:100%;height:100%;display:block;outline:none;touch-action:none}
 :root{--br:#e3bc77;--ice:#89f6ec;--ui:#fff4d4;--sx: max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--sy:env(safe-area-inset-top,0px);--ey:env(safe-area-inset-bottom,0px)}
 body{position:fixed;inset:0;height:100%;height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:var(--sy) var(--sx) var(--ey);background:#061120;color:var(--ui);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
 main{width:min(100%,177.77778dvh);flex:none}
+#game,button{-webkit-tap-highlight-color:transparent}
 #game{display:block;touch-action:none}
-#sf-deck{display:block;flex:none;aspect-ratio:1440/330;background:#091524;touch-action:none}
+
 #sf-open,#sf-hub,#sf-dialog button{border:1.5px solid var(--br);color:var(--ui);font:700 clamp(12px,1.38vw,20px) -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;background:linear-gradient(#223755,#09182bf7);border-radius:9px;cursor:pointer;box-shadow:0 2px 7px #0007;touch-action:manipulation;display:flex;gap:.34em;align-items:center;justify-content:center}
 #sf-open,#sf-hub{position:absolute;right:26.3%;top:3.22%;height:5.86%;min-height:30px;padding:0 .68em;z-index:2;letter-spacing:.02em}
 #sf-open[data-state=ready]{color:var(--ice);border-color:#81cec6}
@@ -38,17 +39,14 @@ main{width:min(100%,177.77778dvh);flex:none}
 #sf-sheet #sf-download{min-height:47px;font-size:17px;width:100%;color:#311c03;border-color:#ffe4a4;background:linear-gradient(#ffed99,#efa73e);margin-top:18px}
 #sf-download:disabled{opacity:.7;cursor:progress}
 #sf-sheet small{display:block;font-size:12px;line-height:1.55;color:#b2c4d6;margin:13px 0 0}
-#sf-tip{display:none}
-#sf-open[hidden],#sf-hub[hidden],#sf-dialog[hidden],#sf-deck[hidden],#sf-tip[hidden]{display:none}
-@media (pointer:coarse){
- #sf-open{min-height:34px}
- body{background:linear-gradient(#03122786,#071526aa,#030c1af0),url(./spire.webp) center/cover}
-}
-@media (orientation:portrait) and (pointer:coarse){
- #sf-open{position:fixed;top:calc(18px + var(--sy));right:20px;font-size:15px;min-height:42px;padding-inline:15px}
- #sf-hub{position:fixed;top:calc(18px + var(--sy));left:20px;min-height:42px}
- #sf-tip{position:fixed;bottom:calc(24px + var(--ey));font-size:14px;color:#e7edf7;display:block;text-align:center;padding:8px 16px;border-radius:28px;background:#061629c2;pointer-events:none}
-}
+#sf-open[hidden],#sf-hub[hidden],#sf-dialog[hidden],#sf-tip[hidden]{display:none}
+#sf-insets{position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+body.sf-fill{display:block;padding:0;height:100%;height:100dvh}
+.sf-fill main{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;box-shadow:none}
+.sf-fill #game{position:absolute;inset:0;width:100%;height:100%}
+.sf-fill #sf-open,.sf-fill #sf-hub{position:absolute;top:calc(7px + var(--edge-t,0px));right:calc(10px + var(--edge-r,0px));left:auto;width:90px;height:40px;min-height:40px;font-size:13px;padding:2px;letter-spacing:0}
+.sf-fill #sf-hub{right:auto;left:calc(10px + var(--edge-l,0px));width:83px}
+#sf-tip{position:fixed;display:block;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--edge-b,0px));width:max-content;max-width:88%;z-index:11;font-size:14px;line-height:1.6;color:#fff0cd;text-align:center;padding:10px 15px;border:1px solid #ceaa74;border-radius:14px;background:#061629f5;pointer-events:none}
 @media (max-height:500px){
  #sf-sheet{padding:14px 20px;width:min(100%,670px);border-radius:15px}
  #sf-sheet h2{font-size:20px;margin-bottom:3px}
@@ -61,8 +59,8 @@ main{width:min(100%,177.77778dvh);flex:none}
 <button id="sf-open" type="button" aria-label="离线下载和安装" data-state="idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>离线下载</span></button>
 <button id="sf-hub" type="button" hidden>‹ 游戏中心</button>
 </main>
-<canvas id="sf-deck" width="1440" height="330" hidden aria-label="触控操作区"></canvas>
-<div id="sf-tip">横过手机可放大游戏画面</div>
+<div id="sf-insets" aria-hidden="true"></div>
+<div id="sf-tip" role="status" hidden></div>
 <div id="sf-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-title" hidden>
  <section id="sf-sheet">
   <button id="sf-close" aria-label="关闭" type="button">×</button>
@@ -5408,7 +5406,7 @@ function spiritEffect(f,p,q){
 // World renderer. All off-screen mappings and controls use the 1440 x 810 design plane.
 const tau=2*Math.PI, ivory='#fff7da',gold='#ffcb57',navy='#101e29',pale='#b4d7dd',teal='#72f8ea'
 let buttons=[],mouse={x:-200,y:-200}
-function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function rect(x,y,w,h,col){c.fillStyle=col;if(sfExtend&&x===0&&y===0&&w===W&&h===H){const z=c.getTransform();c.fillRect(-z.e/z.a,-z.f/z.d,canvas.width/z.a,canvas.height/z.d)}else c.fillRect(x,y,w,h)}
 function grad(y,h,...colors){const g=c.createLinearGradient(0,y,0,y+h);colors.forEach((z,i)=>g.addColorStop(i/(colors.length-1),z));return g}
 function poly(arr,col,stroke='',lw=1){
  c.beginPath();c.moveTo(arr[0],arr[1]);for(let i=2;i<arr.length;i+=2)c.lineTo(arr[i],arr[i+1]);c.closePath()
@@ -5433,12 +5431,12 @@ function shadow(x,z,r){
  c.save();c.translate(x,Y+1);c.scale(1,.19);c.globalAlpha*=clamp(1-z/320,.22,.9)
  halo(0,0,r,'#191309e7','#26120799');c.restore()
 }
-function backdrop(cam,t){
+function backdrop(cam,t,view){
  const x=-33-cam*(G.level?.071:[.124,.095,.072][G.chapter]),w=1958,h=851
  const land=assets[G.tower?.art||G.level&&island[G.level-1].art||regions[G.chapter].art]
- c.drawImage(land,x,-25,w,h)
+ if(view)view.land(land,x,w,h);else c.drawImage(land,x,-25,w,h)
  // River reflections and wind ripples
- if(G.level!==10)for(let i=0;i<26;i++){
+ if(!view&&G.level!==10)for(let i=0;i<26;i++){
   const y=606+i*8
   c.drawImage(land,0,(y+25)/h*827,1902,8.52,x+Math.sin(i*1.4+t*3.4)*3,y,w,8.5)
  }
@@ -5461,7 +5459,7 @@ function backdrop(cam,t){
   let px=bx+i*sz;if(px>W+45||px+sz< -45)continue
   c.save();c.translate(px+(i%2?sz:0),Y-199);c.scale(i%2?-1:1,1);c.drawImage(boardwalk(G),0,0,sz+1,395);c.restore()
  }
- rect(0,646,W,164,grad(646,164,'#0b152400','#05142bac'))
+ rect(-24,646,W+48,view?view.depth:164,grad(646,view?view.depth:164,'#0b152400','#05142bac'))
  if(G.chapter){
   for(let j=0;j<124;j++){
    const ice=G.chapter===2,f=(scatter(j+4)+t*(.088+scatter(j+11)*.146))%1
@@ -5644,12 +5642,12 @@ function effect(f){
  }
  c.restore()
 }
-function battle(){
+function battle(view){
  const g=G,a=g.a,z=g.zoom,focus=g.pan??clamp(a.x-g.cam+a.dir*124,75,W-75)
  const kick=g.slashKick, k=kick?clamp(1-(g.t-kick.t)/.165)**2:0
  const dx=noise(g.shake*.67)+(k?kick.d*k*6:0),dy=noise(g.shake*.45)+(k?kick.y*k:0)
  c.save();c.translate(focus+dx,412+dy);c.scale(z,z);c.translate(-focus,-412)
- backdrop(g.cam,g.t)
+ backdrop(g.cam,g.t,view)
  if(a.state==='ult'){
   const u=a.t-a.drive
   rect(0,0,W,H,'rgba(11,23,46,'+((a.hero===3?.5:.18)*clamp((u+.25)*2)*clamp((2.7-u)*3))+')')
@@ -5682,6 +5680,7 @@ function battle(){
  for(const f of g.fx)if(f.type==='text'){const shift=f.tag&&guardActive(f.tag)?(f.tag.elite||f.tag.venom?71:49):0;c.save();c.translate(0,-shift);effect(f);c.restore()}
  for(const e of g.enemies)guardMark(e)
  c.restore()
+ if(view)return
  if(g.flash>0)rect(0,0,W,H,'rgba(255,244,193,'+g.flash+')')
  if(g.red>0){rect(0,0,W,H,grad(0,H,'#ff2b2360','#fc312100','#fb280000','#ff2b2360'))}
  hud()
@@ -5746,7 +5745,7 @@ const skills=[
 ]
 function skillRow(a){
  if(G.practice&&!demo&&!G.drill&&!touch)trainingStrip(a)
- return touch?sfMobile.drawPad(a):desktopControls(a)
+ return touch?thumbBar(a):desktopControls(a)
 }
 function hud(){
  const g=G,a=g.a,boss=g.enemies.find(e=>e.type==='bear'&&living(e))
@@ -5776,14 +5775,14 @@ function hud(){
  }
  if(demo&&a.state==='ult')return
  if(g.practice&&!g.drill&&a.state!=='ult'){actionButton('trial','重新试招',47,154,148,45,false,18);actionButton('hangar','返回养成',207,154,148,45,false,18)}
- skillRow(a)
+ if(!sfMobile.active)skillRow(a)
 }
 function overlay(){
  if(G?.tower&&['win','lose','pause'].includes(screen))return towerOverlay()
  if(screen==='win'||screen==='lose')return G.level?islandResult():resultPanel()
  const pause=screen==='pause',guide=screen==='guide',win=screen==='win',g=G
  rect(0,0,W,H,'#0312259e')
- if(pause){clarityButton();utility('sound',1318,50);utility('full',1380,50)}
+ if(pause&&!sfMobile.active){clarityButton();utility('sound',1318,50);utility('full',1380,50)}
  let h=guide||pause?678:445,y=(H-h)/2
  plate(347,y,746,h,21)
  for(const x of [367,1073])for(const yy of [y+22,y+h-22])bolt(x,yy)
@@ -8597,7 +8596,13 @@ const {setupClarity,syncClarity,clarityButton,drawClarity,clarityOperate,clarity
  let mode=0,previous='home',dpr=1,outputW=1440,outputH=810,autoW=1440
  let observed=false,dirty=true,stored=true,observer
  const invalidate=()=>{dirty=true}
- const dimensions=(w,h=w*9/16)=>w+' × '+h
+ const dimensions=(w,h)=>{
+  if(h==null&&sfMobile.active){
+   const q=Math.min(w/Math.max(outputW,outputH),Math.sqrt(8350000/outputW/outputH))
+   return Math.round(outputW*q)+' × '+Math.round(outputH*q)
+  }
+  return w+' × '+(h??w*9/16)
+ }
  function setupClarity(){
   if(!observed){
    observed=true
@@ -8622,7 +8627,11 @@ const {setupClarity,syncClarity,clarityButton,drawClarity,clarityOperate,clarity
   dirty=false;dpr=ratio
   outputW=Math.round(box.width*dpr);outputH=Math.round(box.height*dpr)
   autoW=Math.max(1440,Math.min(3840,16*Math.ceil(Math.max(outputW/16,outputH/9))))
-  const w=widths[mode]||autoW,h=w*9/16
+  const mobile=sfMobile.active
+  if(mobile)autoW=Math.min(3840,Math.max(outputW,outputH))
+  const long=widths[mode]||autoW
+  const k=mobile?Math.min(long/Math.max(box.width,box.height),Math.sqrt(8350000/box.width/box.height)):1
+  const w=mobile?Math.round(box.width*k):long,h=mobile?Math.round(box.height*k):w*9/16
   if(canvas.width!==w)canvas.width=w
   if(canvas.height!==h)canvas.height=h
  }
@@ -8642,7 +8651,7 @@ const {setupClarity,syncClarity,clarityButton,drawClarity,clarityOperate,clarity
   box(x,y,w,46,9,hot?'#506987':'#10202cf2','#ffe3ac',1.8)
   monitor(x+26,y+23,.87,hot?gold:ivory)
   label('画质',x+51,y+23,19,ivory,'left')
-  label(canvas.width===3840?'4K':canvas.height+'p',x+w-14,y+23,19,gold,'right',1)
+  label(Math.max(canvas.width,canvas.height)===3840?'4K':Math.min(canvas.width,canvas.height)+'p',x+w-14,y+23,19,gold,'right',1)
  }
  function drawClarity(){
   buttons=[]
@@ -8720,7 +8729,7 @@ const {setupClarity,syncClarity,clarityButton,drawClarity,clarityOperate,clarity
 
 ;
 // The chosen pilot is the same one used by the poster, hangar and the next fight.
-const {rosterLobby,rosterOperate,rosterKey}=(()=>{
+const {rosterLobby,rosterOperate,rosterKey,sfCover,sfPicker}=(()=>{
  const deep='#081827',brass='#ddad69',paper='#fff4d2'
  const rosterOpen=()=>screen==='roster'
  function choose(v){
@@ -8891,7 +8900,7 @@ const {rosterLobby,rosterOperate,rosterKey}=(()=>{
   utility('sound',1318,50);utility('full',1380,50)
   c.restore()
  }
- return {rosterLobby,rosterOperate,rosterKey}
+ return {rosterLobby,rosterOperate,rosterKey,sfCover:cover,sfPicker:picker}
 })()
 
 ;
@@ -11340,11 +11349,11 @@ function guideFor(h){
   ['横挥、反撩、落锤','熔弹炮，命中溅射','裂地震波，双向击飞','推进接普攻，旋风锤','熔炉巨锤','跳跃，空中普攻陨落'],
   ['横斩、直刺、断月吸血','地面月刃，空中星雨','挑斩命中可接空连','瞬步接普攻穿身斩','召魂 · 冥夜裁决','跳跃，空中普攻下劈'],
   ['快射、低射、双箭','按住蓄力，松开穿透','后撤射击，击退近敌','冲刺闪避','万矢星坠','跳跃，空中普攻俯射']][h]
- return lines.map((s,i)=>{const k=['J','K','L','Shift','R','空格'][i];return (isPad()?padKey(k):k)+' · '+s})
+ return lines.map((s,i)=>{const k=['J','K','L','Shift','R','空格'][i];return (isPad()?padKey(k):touch?['普攻','远程','挑空','冲刺','奥义','跳跃'][i]:k)+' · '+s})
 }
 function combatHeader(g,a,boss){
  const h=a.hero,col=cast[h].color,cap='#132132'
- rect(0,0,W,122,grad(0,122,'#08162793','#07132835','#04172800'))
+ if(!sfMobile.active)rect(0,0,W,122,grad(0,122,'#08162793','#07132835','#04172800'))
  const back=c.createLinearGradient(24,0,424,0)
  back.addColorStop(0,'#0a1727fa');back.addColorStop(.78,'#0a192bed');back.addColorStop(1,'#05172800')
  poly([31,23,427,23,387,92,45,92,31,79],back)
@@ -11470,7 +11479,7 @@ function manualExtra(h,y){
   poly([x,yy+7,x+4,yy-7,x+27,yy-7,x+23,yy+7],amount>(i+.5)/10?'#f5cf81':'#3b5368')
  }
  label(pad?'左摇杆移动     ·     LB 法术     ·     START 暂停     ·     RB 切换菜单':
- 'A / D 移动     ·     E 法术     ·     B 骨骼     ·     F 全屏     ·     M 声音',720,y+544,16,pale,'center',0,false,500)
+ touch?'左手控制方向，右手释放招式。长按普攻可以连续攻击。':'A / D 移动     ·     E 法术     ·     B 骨骼     ·     F 全屏     ·     M 声音',720,y+544,16,pale,'center',0,false,500)
 }
 function trainingStrip(a){
  const names=followNames[a.hero],col=cast[a.hero].color
@@ -12517,7 +12526,7 @@ function towerHud(g){
 function towerOverlay(){
  const g=G,t=g.tower,pause=screen==='pause',won=screen==='win',col=won?gold:teal
  rect(0,0,W,H,'#03091cdd')
- if(pause){utility('sound',1318,50);utility('full',1380,50)}
+ if(pause&&!sfMobile.active){utility('sound',1318,50);utility('full',1380,50)}
  label('星 轨 塔     /     '+cast[g.a.hero].name+'     /     '+t.zone,720,83,22,col,'center',2)
  label(pause?'第 '+t.floor+' 层  ·  暂停':won?'星轨塔  ·  登顶':'止步第 '+t.floor+' 层',720,152,49,ivory,'center',3)
  starTrack(t,360,212,720)
@@ -12762,6 +12771,7 @@ const layout={KeyE:'magic',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:
 const pointers=new Map()
 function toggleSound(){muted=!muted;sound.setMute(muted);if(!muted&&screen==='play')sound.unlock()}
 function fullscreen(){
+ if(sfMobile.active)return sfMobile.fullscreen()
  try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{})}catch{}
 }
 function pauseGame(){
@@ -12864,10 +12874,11 @@ function key(e){
  if(screen!=='play'){if(k==='Enter'||k==='Space')confirmMenu();return}
  if(layout[k])operate(layout[k])
 }
-function locate(e){if(sfMobile.detached)return sfMobile.point(e);const r=canvas.getBoundingClientRect();return {x:W*(e.clientX-r.left)/r.width,y:H*(e.clientY-r.top)/r.height}}
+function locate(e){if(sfMobile.active)return sfMobile.point(e);const r=canvas.getBoundingClientRect();return {x:W*(e.clientX-r.left)/r.width,y:H*(e.clientY-r.top)/r.height}}
 function selectAt(q,coarse=false){
  const exact=buttons.slice().reverse().find(b=>inBox(b,q.x,q.y))?.id
  if(exact||!coarse)return exact
+ if(sfMobile.active)return sfNearButton(q)
  // Fill small gaps between thumb controls, and extend tiny menu buttons into
  // empty space only. A real neighbouring button always wins over this margin.
  let id,best=Infinity
@@ -12911,7 +12922,8 @@ function pointMove(e){
  const id=pointers.get(e.pointerId)
  if(!id)return
  let next
- if(id==='left'||id==='right'||id==='steer'){
+ if(sfMobile.active)next=sfMobile.slide(id,mouse)
+ else if(id==='left'||id==='right'||id==='steer'){
   // Stay in this lane until release, with a small centre dead band.
   next=mouse.x>455||mouse.y<478||Math.abs(mouse.x-steerAxis)<13?'steer':mouse.x<steerAxis?'left':'right'
  }else if(['hit','gun','dash','jump','upper'].includes(id)){
@@ -12950,7 +12962,7 @@ function pilot(dt){
 }
 window.startDemo=()=>{reset();demo=true;debug=false}
 function draw(){
- sfMobile.arrange();syncClarity()
+ sfMobile.arrange();syncClarity();if(sfMobile.active)return sfMobile.render()
  if(screen!=='play')pointers.clear()
  buttons=[]
  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);c.globalAlpha=1;c.lineJoin='round';c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
@@ -13011,6 +13023,7 @@ Promise.all(Object.entries(pack).map(async ([k,url])=>{
 function steamFistOffline(relative){
  const base=new URL(relative,document.baseURI),script=new URL('sw.js',base).href
  const unsupported='请在 iPhone 的 Safari 中打开游戏，允许本机存储后重试。'
+ let update
  async function worker(){
   if(!('serviceWorker' in navigator)||!('caches' in window))throw Error(unsupported)
   let reg=await navigator.serviceWorker.getRegistration(base.href)
@@ -13028,8 +13041,9 @@ function steamFistOffline(relative){
  }
  async function request(action,onprogress){
   const reg=await worker()
-  if(action==='save'&&navigator.onLine){
-   try{await Promise.race([reg.update(),new Promise(r=>setTimeout(r,2500))])}catch{}
+  if(navigator.onLine){
+   if(!update||action==='save')update=reg.update().catch(()=>{})
+   try{await Promise.race([update,new Promise(r=>setTimeout(r,2500))])}catch{}
    const limit=Date.now()+5500
    while((reg.installing||reg.waiting||reg.active?.state!=='activated')&&Date.now()<limit)await new Promise(r=>setTimeout(r,100))
   }
@@ -13051,16 +13065,636 @@ function steamFistOffline(relative){
  return {status:()=>request('status'),save:fn=>request('save',fn)}
 }
 
-;// Player controls stay on the same logical grid while the lower thumb deck can detach.
+;
+// Title art and menu share the same safe viewport. The illustration extends
+// behind the system insets, while the controls stay inside them.
+const sfHome=(()=>{
+ let last=null,paint=null,crest=null
+ function art(image){
+  if(last===image)return
+  last=image
+  const src=(width,height)=>{
+   const a=document.createElement('canvas')
+   a.width=Math.round(width*image.width);a.height=Math.round(height*image.height)
+   const q=a.getContext('2d')
+   q.drawImage(image,0,0)
+   q.globalCompositeOperation='destination-in'
+   return q
+  }
+  const fade=(q,x,y,k)=>{
+   const g=q.createLinearGradient(0,0,x,y)
+   g.addColorStop(0,'#000');g.addColorStop(k,'#000');g.addColorStop(1,'#0000')
+   q.fillStyle=g;q.fillRect(0,0,q.canvas.width,q.canvas.height)
+  }
+  let q=src(1,1)
+  fade(q,0,q.canvas.height,.73)
+  paint=q.canvas
+  q=src(.445,.60)
+  fade(q,q.canvas.width,0,.83)
+  fade(q,0,q.canvas.height,.79)
+  const top=q.createLinearGradient(0,0,0,q.canvas.height*.10)
+  top.addColorStop(0,'#0000');top.addColorStop(1,'#000')
+  q.fillStyle=top;q.fillRect(0,0,q.canvas.width,q.canvas.height)
+  crest=q.canvas
+ }
+ function scene(w,h,t,wide,info){
+  const a=assets[['poster','coverfalcon','covermagma','coverblade','coverranger'][profile.hero]]
+  const ar=a.width/a.height
+  art(a)
+  // A close-up of the same landscape under the lower controls.
+  const dw=Math.max(w/.31,h*ar/.46),dh=dw/ar
+  c.drawImage(a,0,h-dh,dw,dh)
+  rect(0,0,w,h,grad(0,h,'#06152429','#07152655','#061220b8'))
+  const ph=wide?w/ar:Math.max(w*.992,h*.62)
+  const pw=ph*ar
+  const fx=[.787,.795,.78,.764,.706][profile.hero]
+  const px=wide?0:Math.min(-pw*.39,Math.max(w-pw,w*.625-fx*pw))
+  c.drawImage(ph*.75>=h?a:paint,px,0,pw,ph)
+  if(!wide){
+   const logo=Math.min(w*.47,h*.30)
+   c.drawImage(crest,0,t+44,logo,logo*crest.height/crest.width)
+  }
+  rect(0,0,w,h,grad(0,h,'#09172702','#09172700','#0815260a','#07192b75','#03111df7'))
+  const mist=Math.max(62,t+57)
+  rect(0,0,w,mist,grad(0,mist,'#0411227a','#04112222','#03132200'))
+  for(let i=0;i<23;i++){
+   const f=(clock*(.21+scatter(i)*.28)+scatter(60+i))%1
+   const dx=-w*(.10+.28*scatter(48+i)),dy=h*(.34*scatter(i+4)-.28)
+   const x=w*(wide?.57:.49)+dx*f,y=h*(wide?.76:.55)+dy*f
+   c.save();c.globalAlpha=.78*Math.sin(f*Math.PI)
+   beamLine(x,y,x+dx*.033,y+dy*.033,1+scatter(i),info.color);c.restore()
+  }
+ }
+ function top(v){
+  const {w,t,l,r,layer}=v
+  const end=w-r-108,y=t+27
+  const slot=Math.min(43,(end-l-100)/3)
+  const size=Math.max(25,Math.min(34,slot-5))
+  const qw=Math.max(28,Math.min(70,end-2*slot-l-104))
+  const qx=end-slot*2-qw-2
+  const hot=area('clarity',qx,y-20,qw,40)
+  box(qx,y-size/2,qw,size,6,hot?'#3b526c':'#102234ed','#f2d28d',1.2)
+  label('画质',qx+qw/2,y+1,Math.min(14,qw*.39),ivory,'center',1)
+  for(const [id,n] of [['sound',1.5],['full',.5]]){
+   const x=end-slot*n
+   layer(x,y,size/46,()=>utility(id,0,0))
+  }
+ }
+ function modes(v,x,y,width){
+  const scale=width/492
+  v.layer(x,y-427*scale,scale,()=>{sfCover(0);sfCover(255,true)})
+ }
+ function options(v,x,y,width,height,first){
+  const route=journalMeta.route
+  const set=first?[['hangar','角色养成'],['roster-skill','奥义试招'],['roster','选择角色',true]]:
+    [['guide','操作指南'],['map','旧战役'],route?['continue-route','续战 '+storyLevelCode(route.level),true]:['demo','实战演示']]
+  const sep=Math.max(6,width*.022),slot=(width-2*sep)/3
+  const s=slot/170,bh=height/s
+  v.layer(x,y,s,()=>{
+   for(let i=0;i<3;i++){
+    const [id,txt,primary]=set[i]
+    const xx=i*(170+sep/s),hot=area(id,xx,0,170,bh)
+    box(xx,bh*.065,170,bh,10,'#061321db','#041322',3)
+    box(xx,0,170,bh,10,primary?grad(0,bh,'#fff497','#ffc144','#ed8d1c'):grad(0,bh,hot?'#405f80':'#304961','#0d1e2e'),primary?'#fff0a9':'#d7b37a',2.4)
+    box(xx+4,4,162,bh-8,7,'',primary?'#bd7314':'#71869977',1.5)
+    if(!primary){bolt(xx+12,bh/2);bolt(xx+158,bh/2)}
+    label(txt,xx+85,bh/2+1,Math.min(txt.length>4?20:primary?27:24,bh*.49),primary?navy:ivory,'center',0,!!primary)
+   }
+  })
+ }
+ function identity(v,x,y,width,h){
+  const id=profile.hero,info=cast[id],s=Math.min(width/482,h/109)
+  v.layer(x+width-482*s,y-109*s,s,()=>{
+   const shade=c.createLinearGradient(-16,0,475,0)
+   shade.addColorStop(0,'#05122200');shade.addColorStop(.48,'#051222af');shade.addColorStop(1,'#0512226a')
+   poly([-16,0,482,0,475,106,-40,106],shade)
+   headShot(id,8,18,68)
+   label(info.name,465,34,47,info.color,'right',5,true)
+   label(info.role,292,40,22,ivory,'right',3)
+   label('Lv.'+heroStats(id).lv,98,39,23,ivory,'left',3)
+   beamLine(85,64,467,64,2,info.color)
+   poly([464,64,470,58,476,64,470,70],ivory)
+   cog(104,86,11);label(String(profile.parts),124,87,20,gold,'left',2)
+   label('奥义  ·  '+info.key,466,87,21,ivory,'right',3)
+  })
+ }
+ return function sfHome(v){
+  const {w,h,l,t,r,b}=v,pad=Math.max(10,Math.min(w,h)*.036)
+  const aw=w-l-r-2*pad,ah=h-t-b-2*pad
+  const id=profile.hero,wide=w>h*1.095
+  const bottom=h-b-pad-3,left=l+pad,right=w-r-pad
+  scene(w,h,t,wide,cast[id])
+  const gap=Math.min(16,Math.max(8,Math.min(aw,ah)*.025))
+  const row=Math.min(54,Math.max(33,Math.min(aw*.106,ah*.095)))
+  if(screen==='roster'){
+   const scale=Math.min(aw*(wide?.56:1)/674,ah*(wide?.55:.38)/373)
+   const x=wide?left:left+(aw-674*scale)/2,y=bottom-373*scale
+   v.layer(x-54*scale,y-412*scale,scale,()=>sfPicker(id))
+   if(wide)identity(v,right-aw*.41,bottom,aw*.41,ah*.22)
+   else identity(v,x,y-gap,674*scale,ah*.13)
+  }else if(wide){
+   const width=Math.min(aw*.454,ah*.87)
+   const maxCards=Math.min(width,Math.max(aw*.308,(bottom-row-gap-t-w*.266)*492/194))
+   const rw=Math.min(aw*.49,ah*.98)
+   modes(v,left,bottom-row-gap-maxCards*194/492,maxCards)
+   options(v,left,bottom-row,maxCards,row,false)
+   identity(v,right-rw,bottom-row-gap,rw,ah*.21)
+   options(v,right-rw,bottom-row,rw,row,true)
+  }else{
+   const span=Math.min(aw,ah*.716)
+   const x=left+(aw-span)/2,sy=bottom-row*2-gap*2-span*194/492
+   identity(v,x,sy-gap,span,ah*.119)
+   modes(v,x,sy,span)
+   options(v,x,bottom-2*row-gap,span,row,true)
+   options(v,x,bottom-row,span,row,false)
+  }
+  top(v)
+ }
+})()
+
+;
+// Full-bleed scenery and a separate, safe-area-aware layout for every sub-menu.
+// Existing action ids stay unchanged. All menu rectangles are registered through
+// the same layer transform that draws the corresponding buttons.
+const sfSections=(()=>{
+ let sheet
+ function touchText(text){
+  if(typeof text!=='string')return text
+  return text.replace(/^空格\s*·\s*/,'').replace('按空格','点锁定阀门')
+    .replace('↑ ↓ 或下方按钮','下方按钮').replace('或按数字键','')
+    .replace('或按 1 / 2 / 3','').replace('用 E 唤醒魔法','点刻印唤醒魔法')
+    .replace('E  释放','点击释放').replace('1 – 5  切换角色     ·     B  查看骨骼','点击头像切换角色')
+ }
+ return function sfSections(v){
+  const {w,h,l,t,r,b,layer,cover}=v
+  const L=l+5,T=t+5,U=w-l-r-10,V=h-t-b-10
+  const ratio=U/V,wide=ratio>=1.19
+  const pages={tower:observatory,blessing:observatory,incident:observatory,forfeit:observatory,spellbook:spellBook,story:storyView,chart:drawChart,mastery:drawMastery,hangar, map:battleMap}
+  const page=pages[screen]
+  if(!page)return false
+  const sky=page===observatory,book=screen==='story',chart=screen==='chart'
+  const route=book&&G?.level&&['task','resolved'].includes(storyPage.kind)
+  const image=sky?assets.spire:chart?assets[storyArcs[Math.floor(routeIndex/10)].art]:
+    book?assets[route?(island[G.level-1].art||regions[G.chapter].art):regions[storyPage.i].art]:
+    screen==='map'?assets[regions[profile.chapter].art]:assets.garage
+  cover(image)
+  rect(0,0,w,h,grad(0,h,'#03132691',chart?'#09263b06':sky?'#0713294b':'#07132930','#020b1ac9'))
+  if(sky){
+   const shade=c.createLinearGradient(0,0,w,0)
+   shade.addColorStop(0,'#030e23ba');shade.addColorStop(.58,'#07182c44');shade.addColorStop(1,'#08152b18')
+   rect(0,0,w,h,shade)
+  }
+  // Map one source rectangle to a destination without changing its aspect.
+  function fit(x,y,dw,dh,sw,sh,fn,ax=.5,ay=.5){
+   const k=Math.min(dw/sw,dh/sh)
+   layer(x+(dw-sw*k)*ax,y+(dh-sh*k)*ay,k,fn)
+  }
+  // Suppress only the page's original full backdrop. The same painting is
+  // already displayed edge-to-edge, including the space behind the safe areas.
+  function foreground(sections){
+   const ctx=c,draw=ctx.drawImage,fill=ctx.fillRect,text=ctx.fillText,stroke=ctx.strokeText
+   let remaining=chart?2:1
+   ctx.drawImage=function(src,...p){
+    if(src===image&&remaining){remaining--;return}
+    return draw.call(this,src,...p)
+   }
+   ctx.fillRect=function(x,y,a,d){
+    if(x===0&&(a>=W||chart&&a===966)&&d>120){
+     if(sections)return
+     const m=ctx.getTransform()
+     if(!m.b&&!m.c&&m.a>0&&m.d>0){
+      const x0=-m.e/m.a-1,x1=(ctx.canvas.width-m.e)/m.a+1
+      const y0=y===0?-m.f/m.d-1:y,y1=y+d>=H?(ctx.canvas.height-m.f)/m.d+1:y+d
+      return fill.call(ctx,x0,y0,x1-x0,y1-y0)
+     }
+    }
+    return fill.call(this,x,y,a,d)
+   }
+   if(book||screen==='hangar'||screen==='spellbook'){
+    const puzzle=book&&storyPage.kind==='task'
+    const description=puzzle&&((route&&islandEvents[storyPage.i].goal)||chapters[storyPage.i%3].goal)
+    const copy=s=>sections&&description&&s===description?'触控解谜    ·    完成后可获得信物':touchText(s)
+    ctx.fillText=function(s,...args){return text.call(this,copy(s),...args)}
+    ctx.strokeText=function(s,...args){return stroke.call(this,copy(s),...args)}
+   }
+   try{page()}finally{ctx.drawImage=draw;ctx.fillRect=fill;ctx.fillText=text;ctx.strokeText=stroke}
+  }
+  if(wide){
+   fit(L,T,U,V,W,H,()=>foreground(false))
+   return true
+  }
+  if(screen==='forfeit'){
+   const k=Math.min(U/730,V/345)
+   layer(L+U/2-720*k,T+V/2-406*k,k,()=>foreground(false))
+   return true
+  }
+  // Reuse the original illustrated, animated panels for the map, workshop,
+  // talent tree and puzzle scripts. Draw them once, then lay out each region
+  // independently. This also ensures a puzzle tone is never triggered twice.
+  let controls=[]
+  function renderSheet(){
+   if(!sheet){sheet=document.createElement('canvas');sheet.width=W;sheet.height=H}
+   const orig=c,list=buttons,old=mouse
+   try{
+    c=sheet.getContext('2d');c.clearRect(0,0,W,H);c.save()
+    c.lineJoin='round';c.imageSmoothingQuality='high'
+    buttons=controls;mouse={x:-500,y:-500}
+    foreground(true)
+   }finally{c.restore();c=orig;buttons=list;mouse=old}
+  }
+  function panel(sx,sy,sw,sh,x,y,dw,dh,ax=.5,ay=.5){
+   const k=Math.min(dw/sw,dh/sh)
+   layer(x+(dw-sw*k)*ax-sx*k,y+(dh-sh*k)*ay-sy*k,k,()=>{
+    c.drawImage(sheet,sx,sy,sw,sh,sx,sy,sw,sh)
+    for(const q of controls){
+     const mx=q.x+q.w/2,my=q.y+q.h/2
+     if(mx>=sx&&mx<sx+sw&&my>=sy&&my<sy+sh)area(q.id,q.x,q.y,q.w,q.h)
+    }
+   })
+  }
+  function header(title,back='home',sub=''){
+   const hh=Math.min(V*.099,U*.14)
+   fit(L,T,U,hh,704,86,()=>{
+    actionButton(back,back==='chart'?'‹  选关':back==='hangar'?'‹  养成':'‹  标题',6,6,129,66,false,24)
+    label(title,159,39,33,ivory,'left',4,true)
+    if(sub)label(sub,545,40,22,gold,'right',3)
+    utility('sound',595,40);utility('full',668,40)
+   })
+   return hh
+  }
+  if(chart){
+   renderSheet()
+   const upper=Math.min(U*795/952,V*.585),lo=V-upper
+   panel(8,7,942,792,L,T,U,upper,.5,.5)
+   const i=routeIndex,stage=island[i],entry=profile.route[i],open=canVisit(i),elite=mainBoss(i)
+   const stars=entry?.stars||0,medals=entry?.medals||0
+   const space=clamp(lo*730/U-464,0,375),expanded=space>190
+   fit(L,T+upper,U,lo,730,464+space,()=>{
+    plate(6,7,718,443+space,20)
+    label(storyLevelCode(i+1)+'   '+stage.name,32,53,34,ivory,'left',3,true)
+    label(elite?'首领战':open?stars?'已通关':'可挑战':'未解锁',692,51,23,elite?gold:teal,'right')
+    starRule(32,86,662)
+    wrapText(stage.plot,34,119+space*.07,660,expanded?28:23,expanded?39:31,pale)
+    label('目标   '+stage.goal,34,187+space*.31,expanded?26:23,gold,'left',2)
+    const goals=['完成本关',stage.time+' 秒内通关',stage.combo+' 连击并通关']
+    goals.forEach((txt,j)=>{
+     const y=232+space*(expanded?.37+j*.16:.55)
+     label((medals&(1<<j)?'★ ':'☆ ')+txt,expanded?37:[35,219,443][j],y,expanded?26:22,medals&(1<<j)?gold:ivory,'left')
+     if(expanded)label(medals&(1<<j)?'已达成':'未达成',690,y,22,medals&(1<<j)?gold:pale,'right')
+    })
+    label('最佳得分    '+(entry.score||'—'),35,280+space*.81,expanded?25:21,pale,'left')
+    label('首通奖励   +'+stage.bonus+' 零件',695,280+space*.81,expanded?25:21,gold,'right')
+    const k=stage.puzzle
+    label(k!=null?('信物  ·  '+islandEvents[k].relic+((profile.seals&(1<<k))?'   已取回':'   尚缺')):elite?'首领试炼可直接挑战':!open?'通关 '+storyLevelCode(i)+' 后解锁':'分次完成挑战也能集齐三星',365,323+space*.89,expanded?24:21,teal)
+    const by=356+space*.95,bh=72+space*.05
+    if(elite)actionButton('duel','首领试炼',33,by,306,bh,false,25)
+    if(open)actionButton('embark',stars?'再次出战':'出战',elite?362:33,by,elite?335:664,bh,true,28)
+    else{box(elite?362:33,by,elite?335:664,bh,10,'#091b32','#72859a',2);label('未解锁',elite?530:365,by+bh/2,23,pale)}
+   })
+   return true
+  }
+  if(screen==='hangar'||screen==='mastery'){
+   renderSheet()
+   const station=screen==='hangar',hh=header(station?'角色养成':'天赋星盘',station?'home':'hangar',station?'零件 '+profile.parts:'★ '+profile.route.reduce((n,q)=>n+q.stars,0)+' / 90')
+   const space=V-hh,split=space/U<(station?1.58:1.35)
+   const upper=split?space*(station?.334:.336):space-Math.min(space*.56,U*(station?1.055:.754))
+   if(split){
+    const hero=profile.hero,live=cast[hero]
+    fit(L,T+hh,U*.42,upper,620,526,()=>{
+     halo(309,275,253,live.color+'a6',live.color+'44')
+     oval(311,469,214,30,'#0812258a',live.color,2)
+     c.save();c.translate(279,468);c.scale(2.15,2.15)
+     renderRig(c,makeRig({hero,state:'idle',time:clock,t:clock,walk:0,ang:0,kick:0,vz:0,seq:0,z:0}),false,0)
+     c.restore()
+    })
+    const rw=U*.575,rx=L+U*.42
+    const strip=Math.min(upper*.46,rw*.179)
+    if(station)panel(29,630,705,149,rx,T+hh+upper*.50,rw,strip)
+    else panel(30,632,468,133,rx,T+hh+upper*.50,rw,strip)
+    fit(rx,T+hh,rw,upper*.48,571,111,()=>{
+     if(station){
+      const id=profile.pilots[hero].sigil
+      actionButton('spellbook','刻印  ·  '+spells[id][0],4,12,267,78,false,27)
+      actionButton('mastery','天赋星盘',285,12,280,78,true,27)
+     }else{
+      label(live.name+'   /   Lv.'+heroStats(hero).lv,283,32,35,live.color,'center',4,true)
+      label('每阶二选一   ·   随时免费替换',283,83,23,ivory,'center',3)
+     }
+    })
+   }else if(station)panel(14,103,724,683,L,T+hh,U,upper)
+   else panel(9,101,502,672,L,T+hh,U,upper)
+   if(station)panel(739,103,661,693,L,T+hh+upper,U,space-upper)
+   else panel(511,101,905,672,L,T+hh+upper,U,space-upper)
+   return true
+  }
+  if(book){
+   renderSheet()
+   const hh=header('第十三声钟',route?'chart':'home',route?island[G.level-1].name:regions[storyPage.i].name)
+   const rest=V-hh
+   if(storyPage.kind==='task'){
+    const s=storyPage,d=route?{...chapters[s.i%3],...islandEvents[s.i]}:chapters[s.i]
+    const mid=Math.min(rest*.66,U*.59)
+    const pre=(rest-mid)*.43
+    fit(L,T+hh,U,pre,710,146,()=>{
+     label('旅途机关',355,22,25,gold,'center',3)
+     starRule(140,48,430)
+     const rule=touchText(d.goal)
+     const pause=rule.search(/[。！]/)+1
+     const first=rule.length>23?rule.slice(0,pause>3&&pause<23?pause:Math.ceil(rule.length/2)):rule
+     label(first,355,89,26,ivory,'center',4)
+     if(first!==rule)label(rule.slice(first.length),355,127,26,ivory,'center',4)
+    })
+    panel(163,108,1114,578,L,T+hh+pre,U,mid)
+    fit(L,T+hh+pre+mid,U,rest-pre-mid,710,165,()=>{
+     label('完成可获得「'+d.relic+'」并恢复全部生命',355,34,24,ivory,'center',3)
+     actionButton('plot-bypass',G.level?'另辟蹊径  ·  削弱守卫':'强行突破  ·  削弱首领',111,75,488,72,false,25)
+    })
+   }else{
+    const lower=Math.min(U*.714,rest*.67)
+    panel(24,106,439,704,L,T+hh,U,rest-lower+12,.5,1)
+    panel(463,120,917,658,L,T+hh+rest-lower,U,lower,.5,0)
+   }
+   return true
+  }
+  if(screen==='tower'){
+   const k=Math.min(U/656,V/900),free=V-900*k
+   layer(L+U/2-369*k,T+free*.54-20*k,k,()=>{
+    // Use the live hero selection and the saved-run actions in their original group.
+    c.save();c.beginPath();c.rect(0,0,725,800);c.clip();starLobby();c.restore()
+    starRule(77,800,584)
+    label('最高突破   '+towerRecord.best+' / 30      登顶   '+towerRecord.wins+' 次',369,839,23,gold,'center',3)
+    label('每局随机路线    ·    本机自动保存',369,882,21,pale,'center',2)
+   })
+   return true
+  }
+  if(screen==='spellbook'||screen==='map'){
+   const map=screen==='map',hh=header(map?'战役地图':'魔导刻印','home',cast[profile.hero].name)
+   const room=V-hh,footer=Math.min(U*.15,room*.14),row=(room-footer)/3
+   for(let i=0;i<3;i++)fit(L,T+hh+row*i,U,row,720,217,()=>{
+    const hero=profile.hero,r=regions[i],current=map?profile.chapter:profile.pilots[hero].sigil
+    const selected=i===current,col=map?gold:spells[i][1],hot=area((map?'area-':'spell-')+i,6,8,708,193)
+    plate(6,8,708,193,16)
+    if(selected||hot)box(6,8,708,193,16,col+'12',col,selected?4:2)
+    if(map){
+     c.save();box(17,20,191,168,10,navy);c.clip()
+     c.drawImage(assets[r.art],-89,20,395,168)
+     rect(17,85,191,103,grad(85,103,'#07192300','#031422ef'));c.restore()
+     label('0'+(i+1)+'    '+r.rank,113,160,23,ivory,'center',3)
+     label(r.name,229,48,30,ivory,'left',3,true)
+     label('首领   '+r.boss,230,90,21,gold,'left')
+     label(r.challenge,230,128,Math.min(20,460/r.challenge.length),pale,'left')
+     label(profile.records[i]?'最佳得分   '+profile.records[i]:'首次通关奖励   +'+r.bonus,230,164,20,pale,'left')
+    }else{
+     magicMark(108,104,i,66)
+     label(spells[i][0],212,53,34,col,'left',2)
+     label(['火焰冲击，打击一群敌人','冻住敌人，首领抗性较高','恢复 22% 生命并清除异常'][i],212,107,24,ivory,'left')
+     label('冷却 14 秒   ·   不消耗奥义能量',212,154,21,pale,'left')
+    }
+    label(selected?map?'已选择':'已装备':map?'选择':'点击装备',684,49,21,selected?gold:pale,'right')
+   })
+   fit(L,T+V-footer,U,footer,720,94,()=>{
+    actionButton('hangar','角色养成',7,5,map?175:337,73,false,25)
+    if(map)actionButton('storyHere','故事模式',196,5,177,73,false,25)
+    actionButton(map?'start':'story',map?'出战  ·  '+regions[profile.chapter].name:'故事模式',map?387:363,5,map?324:349,73,true,25)
+   })
+   return true
+  }
+  const gift=screen==='blessing',run=G.tower,event=incidents[run.event]
+  const head=Math.min(V*.225,U*.34),foot=Math.min(V*.195,U*.30),row=(V-head-foot)/3
+  fit(L,T,U,head,720,206,()=>{
+   label('第 '+run.floor+' 层    /    '+(gift?run.boss:'旅途奇遇'),360,28,24,teal,'center',3)
+   label(gift?'选择一道祝福':event[0],360,90,45,ivory,'center',4)
+   if(gift)starTrack(run,66,163,588)
+   else label(event[1],360,163,Math.min(23,690/event[1].length),ivory,'center',3)
+  })
+  for(let i=0;i<3;i++)fit(L,T+head+row*i,U,row,720,206,()=>{
+   const k=gift&&run.offers[i],data=gift?gifts[k]:event[i+2]||['悄然离开','保留当前状态，直接进入战斗']
+   const col=gift?giftTint[data[3]]:[teal,gold,'#bbcaef'][i]
+   const hot=area((gift?'gift-':'event-')+i,8,8,704,183)
+   plate(8,8,704,183,17)
+   box(8,8,704,183,17,col+'0f',hot?ivory:col,2.2)
+   if(gift)giftIcon(k,109,99,53)
+   else{label('0'+(i+1),105,76,39,col,'center',2,true);label(['稳妥','冒险','路过'][i],105,135,23,col)}
+   label(data[0],202,54,32,col,'left',2)
+   label(data[1],202,106,Math.min(23,487/data[1].length),ivory,'left',1)
+   if(gift){label(giftBand[data[3]],679,50,21,col,'right');label(data[2],202,148,Math.min(21,487/data[2].length),pale,'left')}
+  })
+  fit(L,T+V-foot,U,foot,720,180,()=>{
+   label('生命   '+G.a.hp+' / '+G.a.max,14,35,23,teal,'left',2)
+   if(gift)run.gifts.forEach((k,i)=>giftIcon(k,662-i*63,36,20))
+   else label('能量  '+Math.floor(G.a.energy)+'%    强化  +'+Math.round(run.attack*100)+'%',703,35,22,gold,'right',2)
+   if(gift){
+    if(run.reroll)actionButton('redraw','换一组  ·  剩 1 次',12,88,334,73,true,25)
+    else label('本局换牌次数已用完',180,124,21,pale)
+   }
+   actionButton('keep-tower','保存并退出',gift?365:176,88,gift?343:368,73,false,25)
+  })
+  return true
+ }
+})()
+
+;
+// CSS pixels for input and UI. World positions, AI, hit boxes and the art stay in design units.
+let sfExtend=false
+function sfNearButton(q){
+ let candidate,limit=Infinity
+ for(const a of buttons){
+  if(screen==='play'&&['pause','magic','ult'].includes(a.id))continue
+  const dx=Math.max(0,Math.abs(q.x-a.x-a.w/2)-a.w/2),dy=Math.max(0,Math.abs(q.y-a.y-a.h/2)-a.h/2)
+  if(dx<=Math.max(3,22-a.w/2)&&dy<=Math.max(3,22-a.h/2)&&dx*dx+dy*dy<limit){
+   limit=dx*dx+dy*dy;candidate=a.id
+  }
+ }
+ return candidate
+}
+function sfViewport(){
+ const v={active:false,w:0,h:0,t:0,b:0,l:0,r:0,layer,point,cover,draw,slide}
+ const originalKeys=thumbKeys.map(k=>k.slice())
+ let sw,sh,midX,midY
+ function point(e){
+  const rect=canvas.getBoundingClientRect()
+  return {x:(e.clientX-rect.left)*v.w/rect.width,y:(e.clientY-rect.top)*v.h/rect.height}
+ }
+ function layer(x,y,s,drawLayer){
+  const parentButtons=buttons,old=mouse
+  buttons=[];mouse={x:(old.x-x)/s,y:(old.y-y)/s}
+  c.save();c.translate(x,y);c.scale(s,s)
+  try{drawLayer()}finally{
+   for(const a of buttons)parentButtons.push({...a,x:x+a.x*s,y:y+a.y*s,w:s*a.w,h:s*a.h})
+   mouse=old;buttons=parentButtons;c.restore()
+  }
+ }
+ function cover(image,fx=.5,fy=.5){
+  const k=Math.max(v.w/image.width,v.h/image.height),w=image.width*k,h=image.height*k
+  c.drawImage(image,(v.w-w)*fx,(v.h-h)*fy,w,h)
+ }
+ function slide(id,q){
+  if(['right','left','steer'].includes(id)){
+   const l=buttons.find(k=>k.id==='left'),r=buttons.find(k=>k.id==='right')
+   if(!l||!r)return 'steer'
+   if(q.x>r.x+r.w*1.36||q.y<l.y-l.h*.6||Math.abs(q.x-r.x)<r.w*.075)return 'steer'
+   return q.x<r.x?'left':'right'
+  }
+  if(['hit','gun','dash','upper','jump'].includes(id)){
+   return buttons.find(k=>(k.id==='hit'||k.id==='gun')&&Math.hypot(q.x-k.x-k.w/2,q.y-k.y-k.h/2)<.32*Math.min(k.w,k.h))?.id
+  }
+ }
+ function pad(a){
+  const s=Math.min(sw/890,clamp(Math.min(sw/1310,sh/755),.357,.609))
+  const span=sw/s
+  for(const [j,k] of thumbKeys.entries()){
+   const normal=originalKeys[j]
+   k[1]=normal[1]+span-W;k[2]=normal[2]
+   if(j===6&&span<1040){k[1]=span-538;k[2]=530}
+  }
+  const bottom=v.h-v.b-Math.min(24,sh*.019)
+  const y=bottom-s*790
+  rect(0,y+s*440,v.w,v.h-y-s*440,grad(y+s*440,350*s+v.b,'#02112400','#03122549','#0313239e'))
+  layer(v.l,y,s,()=>thumbBar(a))
+ }
+ function header(g){
+  const a=g.a
+  const cap=Math.min(sw/W,sh/690)
+  if(sw>=620){
+   rect(0,0,v.w,v.t+122*cap,grad(0,v.t+122*cap,'#081627ac','#07132858','#04172800'))
+   layer(midX-720*cap,v.t,cap,hud)
+  }else{
+   const f=Math.min(sw/680,.82),right=v.w-v.r
+   rect(0,0,v.w,135*f+v.t,grad(0,135*f+v.t,'#051428bd','#09243798','#09253b00'))
+   layer(v.l,v.t,f,()=>{
+    headShot(a.hero,16,14,72)
+    label(cast[a.hero].name,96,32,23,ivory,'left',3)
+    label(a.hp+' / '+a.max,302,32,19,ivory,'right',3)
+    meter(96,51,206,14,a.hp/a.max,'#9cf8c7','#20b492')
+    meter(96,71,174,8,a.energy/100,'#ffd488','#dd892c')
+    const name=g.tower?'星轨塔   '+g.tower.floor+'/30':g.level?storyLevelCode(g.level)+'   '+island[g.level-1].name:g.practice?'自由试招':regions[g.chapter].steps[g.wave]
+    label(name,322,32,22,ivory,'left',3)
+    label('得分   '+String(g.score).padStart(6,'0'),322,69,20,gold,'left',3)
+    c.save();c.translate(-20,-25);statusRow(g)
+    if(g.level)islandInfo(g)
+    if(g.tower){g.tower.gifts.forEach((k,i)=>giftIcon(k,51+45*i,136,16))}
+    c.restore()
+    if(g.combo>1)label(g.combo+' 连击',sw/f-20,128,33,gold,'right',4,true)
+    if(g.practice&&!g.drill){
+     actionButton('trial','重新试招',16,111,156,56,false,21)
+     actionButton('hangar','返回养成',187,111,156,56,false,21)
+    }
+   })
+   const boss=g.enemies.find(e=>e.type==='bear'&&living(e))
+   if(boss){
+    layer(midX-720*f,v.t+87*f,f,()=>{
+     plate(459,81,522,64)
+     bossPicture(boss);label(islandBossLabel(g,boss),524,104,20,ivory,'left')
+     label(boss.hp+' / '+boss.max,961,104,18,ivory,'right')
+     meter(526,123,430,11,boss.hp/boss.max,'#ff9256','#bd202e');bossResolve(boss)
+    })
+   }
+   if(g.caption>0&&!demo&&!(boss?.crown&&boss.state==='wind')){
+    const y=v.t+Math.max(193*f,(boss?sh*.29:sh*.22))
+    label(g.tag,midX,y,Math.min(14,sw/Math.max(18,g.tag.length+1)),ivory,'center',4)
+   }
+   if(g.cleared&&g.wave<lastWave(g)&&!g.practice)label('向右前进  ››',right-12,v.t+sh*.39,14,gold,'right',4)
+   if(!demo)layer(right-52,v.t+5,.66,()=>utility('pause',34,34))
+  }
+  const pause=buttons.find(b=>b.id==='pause')
+  if(pause){
+   const n=sw<620?48:clamp(Math.max(44,pause.h),44,68)
+   pause.x=sw<620?v.w-v.r-54:Math.min(v.w-v.r-n,pause.x+(pause.w-n)/2)
+   pause.y=v.t+(sw<620?3:0);pause.w=pause.h=n
+  }
+ }
+ function combat(){
+  const g=G,a=g.a,w=v.w,h=v.h
+  const aspect=w/h
+  const base=clamp(aspect*818,Math.min(920,730+aspect*170),1440)
+  const viewW=base,scale=w/base,viewH=h/scale
+  const focus=g.pan??(a.x-g.cam),heroX=a.x-g.cam
+  const lead=clamp(focus,heroX-.25*viewW,heroX+.25*viewW)
+  const left=clamp(lead-viewW/2,0,W-viewW)
+  const baseline=clamp(.604+(aspect-1)*.055,.575,.677)
+  const foot=Math.max(viewH*baseline,Math.min(viewH*.80,Math.max(0,a.z)+291))
+  const top=Y-foot
+  const view={
+   depth:Math.max(195,top+viewH+60-646),
+   land(image,x,pw,ph){
+    const k=Math.max(1,(foot+32)/(Y+25),(viewH-foot+34)/(ph-Y-25))
+    const dx=x-(k-1)*pw*.49,dy=Y-(Y+25)*k
+    c.drawImage(image,dx,dy,pw*k,ph*k)
+    // Animate the water in the same projected coordinates as the landscape.
+    if(g.level!==10){
+     const stride=Math.max(7,(top+viewH-620)/35)
+     for(let y=620;y<top+viewH+28;y+=stride){
+      const sy=(y-dy)*image.height/(ph*k)
+      c.drawImage(image,0,sy,image.width,(stride+.8)*image.height/(ph*k),dx+Math.sin(y*.19+g.t*3.5)*2.5,y,pw*k,stride+.8)
+     }
+    }
+   }
+  }
+  c.save();c.scale(scale,scale);c.translate(-left,-top)
+  sfExtend=true
+  try{battle(view)}finally{sfExtend=false;c.restore()}
+  if(g.flash>0)rect(0,0,w,h,'rgba(255,244,193,'+g.flash+')')
+  if(g.red>0)rect(0,0,w,h,grad(0,h,'#ff2b2360','#fb280000','#fb280000','#ff2b2360'))
+  if(screen!=='play')return
+  if(viewW<W-20){
+   for(const dir of [-1,1]){
+    const off=g.enemies.filter(e=>living(e)&&(dir<0?e.x-g.cam<left-28:e.x-g.cam>left+viewW+28))
+    if(!off.length)continue
+    const x=dir>0?w-v.r-19:v.l+19,y=foot*scale-65
+    oval(x,y,14,14,'#091a2ee6','#f0bd6b',1)
+    label(dir>0?'›':'‹',x,y-1,25,gold)
+   }
+  }
+  header(g)
+  if(!demo||a.state!=='ult')pad(a)
+ }
+ function panel(){
+  const tower=G?.tower&&['win','lose','pause'].includes(screen),pause=screen==='pause',quality=screen==='clarity'
+  const designW=quality?980:tower?1140:screen==='guide'||pause?790:1020
+  const margin=pause?48:0
+  const s=Math.min(sw/designW,(sh-margin)/755)
+  buttons=[];sfExtend=true
+  try{layer(midX-720*s,midY+margin/2-405*s,s,quality?drawClarity:overlay)}finally{sfExtend=false}
+  if(pause){
+   const k=Math.min(sw/364,.76)
+   layer(midX-1065*k,v.t+24-82*k,k,clarityButton)
+   layer(midX+70*k,v.t+24,k,()=>utility('sound',0,0))
+   layer(midX+136*k,v.t+24,k,()=>utility('full',0,0))
+  }
+ }
+ function draw(){
+  if(screen!=='play')pointers.clear()
+  buttons=[]
+  sw=v.w-v.l-v.r;sh=v.h-v.t-v.b
+  midX=v.l+sw*.5;midY=v.t+sh*.5
+  c.setTransform(canvas.width/v.w,0,0,canvas.height/v.h,0,0)
+  c.globalAlpha=1;c.lineJoin='round';c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
+  c.save()
+  try{
+   if(['home','roster','guide','clarity'].includes(screen))sfHome(v)
+   else if(['play','lose','win','pause'].includes(screen))combat()
+   else sfSections(v)
+   if(['win','pause','lose','guide','clarity'].includes(screen))panel()
+   if(noticeUntil>clock&&['hangar','map','story','mastery','chart'].includes(screen)){
+    const z=Math.min(sw/880,sh/580);layer(midX-720*z,v.t,z,showToast)
+   }
+   if(!saveOK&&['pause','home','tower','chart'].includes(screen))label('本机存储不可用，进度仅在本次打开期间保留',midX,v.t+54,13,gold,'center',3)
+   if(typeof drawPadFocus==='function')drawPadFocus()
+  }finally{c.restore()}
+  canvas.style.cursor=selectAt(mouse)?'pointer':'default'
+ }
+ return v
+}
+
+;
+// The stage uses the entire viewport. Only controls are inset from the physical edges.
 const sfMobile=(()=>{
- const $=id=>document.getElementById(id),stage=canvas.parentElement,deck=$('sf-deck'),dc=deck.getContext('2d',{alpha:false})
+ const $=id=>document.getElementById(id),stage=canvas.parentElement
  const btn=$('sf-open'),captionNode=btn.querySelector('span'),panel=$('sf-dialog'),exit=$('sf-close'),download=$('sf-download'),msg=$('sf-note')
  const embedded=parent!==window&&location.hash==='#collection',hub=$('sf-hub'),tip=$('sf-tip')
  const stand=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches
  const api=steamFistOffline('./')
- let busy=false,serial=0,ready=false,split=false,detached=false,prev='',width=0,height=0,hasTouch=false
- const defaultKeys=thumbKeys.map(row=>row.slice())
- let playWidth=0,playHeight=0,pauseSize=112
+ let busy=false,serial=0,ready=false
  const show=amount=>{$('sf-meter').setAttribute('aria-valuenow',Math.round(amount));$('sf-progress').style.width=amount+'%'}
  function progress(r){
   const pct=Math.floor(100*r.bytes/r.total)
@@ -13105,99 +13739,69 @@ const sfMobile=(()=>{
    setStatus(info)
   }catch(e){failed(e)}finally{busy=download.disabled=false}
  }
+ const view=sfViewport(),safe=$('sf-insets')
+ let lastW=0,lastH=0,prevScreen='',msgTimer
  function fit(){
-  const styles=getComputedStyle(document.body),px=k=>parseFloat(styles[k])||0
-  const v=window.visualViewport,w=Math.round(Math.min(innerWidth,v?.width||innerWidth)-px('paddingLeft')-px('paddingRight')),h=Math.round(Math.min(innerHeight,v?.height||innerHeight)-px('paddingBottom')-px('paddingTop'))
-  if(w<180||h<160)return
-  const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
-  const next=mobile&&w/h<1.52&&h>416
-  // Compare to the size at play/resume. Fold transitions may send dozens of
-  // small resizes. Safari's toolbar alone normally changes only the height.
-  const dw=Math.abs(w-playWidth)/Math.max(1,playWidth),dh=Math.abs(h-playHeight)/Math.max(1,playHeight)
-  if(playWidth&&mobile&&(next!==split||(w>h)!==(playWidth>playHeight)||dw>.30||dh>.4||(dw>.17&&dh>.17))){
+  const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/iPhone|iPad|iPod/.test(navigator.userAgent)
+  document.body.classList.toggle('sf-fill',mobile)
+  view.active=mobile
+  if(!mobile){stage.style.removeProperty('height');stage.style.removeProperty('width');return}
+  touch=true
+  const box=stage.getBoundingClientRect()
+  const w=box.width,h=box.height
+  if(w<170||h<145)return
+  const inset=getComputedStyle(safe)
+  for(const [key,side] of Object.entries({l:'Left',t:'Top',r:'Right',b:'Bottom'})){
+   let val=parseFloat(inset['padding'+side])||0
+   if(embedded)try{val=Math.max(val,parseFloat(parent.getComputedStyle(parent.document.getElementById('sfInsets'))['padding'+side])||0)}catch{}
+   view[key]=val
+   document.body.style.setProperty('--edge-'+key,val+'px')
+  }
+  view.w=w;view.h=h
+  const dx=Math.abs(w-lastW)/Math.max(1,lastW),dy=Math.abs(h-lastH)/Math.max(1,lastH)
+  if(lastW&&((w>h)!==(lastW>lastH)||dx>.3||dy>.4||(dx>.17&&dy>.17))){
    if(screen==='play'&&G&&!demo)pauseGame()
    pointers.clear();clearKeys()
   }
-  hasTouch=mobile;split=next;width=w;height=h;arrange(true)
+  arrange()
  }
- function arrange(resized=false){
-  const next=screen==='play'&&split&&touch
-  const sig=screen+next
-  if(prev===sig&&!resized)return
-  if(screen!=='play')playWidth=playHeight=0
-  else if(!playWidth){playWidth=width;playHeight=height}
-  const changed=detached!==next
-  prev=sig;detached=next
-  const home=screen==='home'
-  btn.hidden=!home;hub.hidden=!home||!embedded;tip.hidden=!home||!hasTouch
-  if(!home)panel.hidden=true
-  deck.hidden=!next
-  const used=next?1140:810,sw=Math.min(width,height*1440/used)
-  stage.style.width=sw+'px'
-  // Keep the playfield 16:9. Scale the separate two-row control strip
-  // independently so even the 124-unit skill targets span 44 CSS pixels.
-  const logical=next?Math.max(890,Math.min(1440,Math.floor(sw*124/44.1))):1440
-  if(changed||deck.width!==logical){
-   deck.width=logical
-   for(const [index,key] of thumbKeys.entries()){
-    const base=defaultKeys[index]
-    key[1]=base[1]+logical-1440;key[2]=base[2];key[6]=base[6]
-    if(key[0]==='magic'&&logical<1020){
-     // Free room next to the direction keys on narrow portrait phones.
-     key[1]=logical-538;key[2]=546;key[6]=124
-    }
-   }
-  }
-  pauseSize=Math.max(112,Math.ceil(44.1*1440/sw))
-  if(next){
-   deck.style.width=sw+'px';deck.style.height=sw*330/logical+'px'
+ function arrange(){
+  if(prevScreen!==screen){
+   if(screen==='play'){lastW=view.w;lastH=view.h}
+   else{lastW=lastH=0}
+   prevScreen=screen
+   btn.hidden=screen!=='home';hub.hidden=!embedded||screen!=='home'
+   if(screen!=='home')panel.hidden=true
   }
  }
- function drawPad(a){
-  if(!detached)return thumbBar(a)
-  const pause=buttons.find(t=>t.id==='pause')
-  if(pause&&pauseSize>112){
-   pause.x=1440-pauseSize;pause.w=pause.h=pauseSize
-  }
-  const dw=deck.width
-  const original=c
+ function toast(text){
+  tip.textContent=text;tip.hidden=false
+  clearTimeout(msgTimer);msgTimer=setTimeout(()=>{tip.hidden=true},5200)
+ }
+ async function fullscreen(){
+  const root=document.documentElement
   try{
-   c=dc;c.setTransform(1,0,0,1,0,-480);c.globalAlpha=1;c.lineJoin='round';c.imageSmoothingQuality='high'
-   rect(0,480,dw,330,grad(480,330,'#16283c','#081729','#040f1f'))
-   beamLine(0,481,dw,481,2,'#bc9c61')
-   const col=cast[a.hero].color
-   if(dw>=1320){
-    const x=481+(dw-1440)/2
-    headShot(a.hero,x,586,92);label(cast[a.hero].name,x+118,612,25,col,'left')
-    label(a.hp+' / '+a.max,x+118,654,22,ivory,'left')
-    meter(x,702,260,9,a.hp/a.max,col,'#95eee8')
-   }else{
-    const mid=dw<1020?151:196
-    label(a.hp+' / '+a.max,mid,536,30,ivory,'center')
-    meter(mid-106,568,212,10,a.hp/a.max,col,'#95eee8')
+   if(document.fullscreenElement||document.webkitFullscreenElement){
+    await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+    return
    }
-   thumbBar(a)
-   if(dw<1020)for(const b of buttons){
-    if(b.id==='left'||b.id==='right'){b.y+=10;b.h-=10}
+   const request=root.requestFullscreen||root.webkitRequestFullscreen
+   if(request&&document.fullscreenEnabled!==false){
+    await request.call(root)
+    return
    }
-  }finally{c=original}
+  }catch{}
+  toast(stand?'已铺满当前屏幕。':'要隐藏 Safari 工具栏，请在「共享」中选「添加到主屏幕」，开启「作为网页 App 打开」，再从桌面进入。')
  }
- function point(e){
-  const box=deck.getBoundingClientRect()
-  if(e.clientY>=box.top-1)return {x:deck.width*(e.clientX-box.left)/box.width,y:480+330*(e.clientY-box.top)/box.height}
-  const r=canvas.getBoundingClientRect(),y=810*(e.clientY-r.top)/r.height
-  return {x:1440*(e.clientX-r.left)/r.width,y:y>448?-100:y}
- }
- deck.addEventListener('pointerdown',pointDown)
- deck.addEventListener('pointermove',pointMove)
- for(const ev of ['pointerup','pointercancel','lostpointercapture'])deck.addEventListener(ev,pointUp)
  hub.onclick=()=>parent.postMessage({steamfist:'exit'},location.origin)
- window.addEventListener('resize',fit)
+ for(const type of ['resize','orientationchange','pageshow'])window.addEventListener(type,fit)
+ if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(stage)
  window.visualViewport?.addEventListener('resize',fit)
- window.addEventListener('pageshow',()=>{fit();check()})
+ for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,fit)
+ window.addEventListener('pageshow',check)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){fit();check()}})
  fit();check()
- return {arrange,drawPad,point,get detached(){return detached}}
+ return {arrange,fullscreen,render:view.draw,point:view.point,slide:view.slide,get active(){return view.active}}
 })()
 
 </script></body></html>

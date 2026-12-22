@@ -5210,7 +5210,7 @@ function tick(real){
  g.slow-=real
  const dt=real*Math.min(pace,g.slow>0?.41:1)
  g.t+=dt;g.caption-=dt;g.combTime-=dt;if(g.combTime<=0)g.combo=0
- if(g.done)clearKeys();else if(demo)pilot(dt)
+ if(towerExitOpen(g))towerWalk(g,real);else if(g.done)clearKeys();else if(demo)pilot(dt)
  const left=offsets[g.wave]+68,right=offsets[g.wave]+1372
  const prevX=a.x
  player(a,dt)
@@ -5265,7 +5265,10 @@ function tick(real){
   g.travel+=dt
   if(a.x>=offsets[g.wave+1]+132){if(g.level&&island[g.level-1].puzzle!=null&&!g.eventDone&&g.wave===1)storyEvent(g);else if(g.story&&!g.eventDone&&g.wave===[0,1,2][g.chapter])storyEvent(g);else enterWave(g.wave+1)}
  }
- if(g.done){g.retry-=real;if(g.retry<=0&&(g.done<0||!g.enemies.length)){if(g.tower){finishFloor(g);return}if(g.done===1&&g.story)storyOutro(g);else screen=g.done===1?'win':'lose';clearKeys()}}
+ if(towerExitOpen(g)){
+  const movingRight=held.has('right')&&!held.has('left'),dashRight=a.state==='dash'&&a.dir>0
+  if(g.travel>0&&((movingRight&&a.x>=g.exitX-24)||(dashRight&&a.x>=g.exitX-58))){advanceTower(g);return}
+ }else if(g.done){g.retry-=real;if(g.retry<=0&&(g.done<0||!g.enemies.length)){if(g.tower){finishFloor(g);return}if(g.done===1&&g.story)storyOutro(g);else screen=g.done===1?'win':'lose';clearKeys()}}
  followHero(g)
  for(const k in buffer)buffer[k]-=dt
  if(g.tower||g.level)journal()
@@ -5672,6 +5675,7 @@ function battle(view){
   c.restore()
  }
  drawGround(g);arenaFx(g,false);if(g.lamp)drawLamp(g)
+ if(towerExitOpen(g))drawStarGate(g)
  sunGround(g)
  drawFurnaceBed(g)
  for(const f of g.fx)if(f.type==='spirit')drawSpirit(f);else if(f.type==='forgeSpin'&&f.depth<0)effect(f)
@@ -5766,6 +5770,12 @@ const skills=[
  ['jump','空格','跳跃',5],['dash','Shift','冲刺',3],['hit','J','连拳',0],['gun','K','机炮',1],['upper','L','升龙',2],['ult','R','天轰',4]
 ]
 function skillRow(a){
+ if(towerExitOpen(G)){
+  towerExitPrompt(G,510,112)
+  if(touch)return thumbBar(a)
+  label(isPad()?'← / →  移动      A  跳跃      RB  冲刺      X  下一层':'A / D  移动      空格  跳跃      Shift  冲刺      Enter  下一层',720,748,26,ivory,'center',5)
+  return
+ }
  if(G.practice&&!demo&&!G.drill&&!touch)trainingStrip(a)
  return touch?thumbBar(a):desktopControls(a)
 }
@@ -8576,6 +8586,7 @@ function thumbBar(a){
  const remain={upper:a.cd,dash:a.boost,gun:a.locked,ult:a.ultCD,magic:a.magicCD}
  for(let j=0;j<keys.length;j++){
   let [id,x,y,r,ic,w,h]=keys[j]
+  if(towerExitOpen(G)&&id!=='jump'&&id!=='dash')continue
   const power=id==='ult'&&ultReady(a),hot=held.has(id)
   area(id,x-w/2,y-h/2,w,h)
   if(hot)y+=4
@@ -12105,7 +12116,7 @@ function nextFloor(t,prev){
   const old=prev.a
   a.hp=Math.min(a.max,old.hp+t.recover)
   a.energy=t.drain?0:Math.min(100,old.energy+4);t.drain=false
-  for(const k of ['magicCD','ultCD','cd','boost'])a[k]=Math.max(0,old[k]-2)
+  for(const k of ['magicCD','ultCD','cd','boost'])a[k]=Math.max(0,(prev.exitCD?.[k]??old[k])-2)
  }
  if(t.boss){
   t.offers=giftDraw(t);starCursor=0;clearKeys();screen='blessing';sound.pause(true)
@@ -12231,12 +12242,41 @@ function tallyTower(g){
  t.total+=g.raw;t.recover=6+(t.gifts.includes('feast')?14:0)+(t.light?5:0)+(t.boss?24:0)
  if(t.modifier==='hunt')t.recover=g.a.max
  if(t.modifier==='crew'||t.modifier==='rush'&&g.raw<=16)t.attack+=.12
- if(t.floor<30)g.retry=1.05
+ if(towerExitOpen(g))openTowerExit(g)
+}
+function towerExitOpen(g){return !!(g?.tower&&g.done===1&&g.tower.floor<30)}
+function openTowerExit(g){
+ const a=g.a
+ g.exitX=Math.min(1350,a.x+280)
+ g.travel=0;g.retry=0;g.caption=0;g.combo=0
+ // Give the old clear animation's cooldown credit once, regardless of time spent at the gate.
+ g.exitCD={}
+ for(const k of ['magicCD','ultCD','cd','boost']){
+  const rate=k==='boost'&&g.tower.gifts.includes('wing')?1.5625:k==='ultCD'&&g.tower.gifts.includes('burst')?10/7:1
+  g.exitCD[k]=Math.max(0,a[k]-2.45*rate)
+ }
+ a.route=0;a.boost=0
+}
+function towerWalk(g,real){
+ g.travel+=real
+ const a=g.a
+ a.route=0
+ for(const k of ['hit','gun','upper','ult','magic']){held.delete(k);use(k)}
+ if(a.state!=='dash'&&(g.travel>.24||held.has('left')||held.has('right')||buffer.jump>0||buffer.dash>0)){
+  liveAction(a);a.vx=0
+ }
+}
+function advanceTower(g){
+ if(G!==g||screen!=='play'||!towerExitOpen(g))return
+ const direction=held.has('right')&&!held.has('left')?'right':held.has('left')&&!held.has('right')?'left':null
+ nextFloor(g.tower,g)
+ if(screen!=='play'){pointers.clear();return}
+ for(const [pid,key] of pointers)if(!['left','right','steer'].includes(key))pointers.delete(pid)
+ if(direction){held.add(direction);G.a.dir=direction==='right'?1:-1;act(G.a,'walk')}
+ fx('ring',G.a.x,Y-4,.36,{r:104})
 }
 function finishFloor(g){
- const t=g.tower
  clearKeys()
- if(g.done>0&&t.floor<30)return nextFloor(t,g)
  screen=g.done>0?'win':'lose';sound.pause(true);recordTower(g);eraseJournal('tower')
 }
 function arenaFx(g,front){
@@ -12246,6 +12286,109 @@ function arenaFx(g,front){
  else if(t.special===10){drawVesperFx(c,g,front);if(!front)paintEcho(g)}
  else if(t.special>=15)drawCrownFx(c,g,front)
  else drawHazards(g,front)
+}
+
+;
+// The astrolabe above the arch turns gold before a guardian floor.
+function drawStarGate(g){
+ const t=g.t,age=clamp((g.travel||0)*3.4),guardian=(g.tower.floor+1)%5===0
+ const high=guardian?'#fff5ac':'#c7fffc',light=guardian?'#ffba4e':'#51efec'
+ const dark='#101e2b',brass='#cb8c43',edge='#ffe6a0',sky=assets.spire
+ c.save()
+ c.translate(g.exitX,Y)
+ c.globalAlpha*=1-.82*(1-age)**2
+ c.lineJoin='round'
+ oval(0,-2,102,9,'#111c2e80')
+ c.save()
+ c.scale(1,.19)
+ halo(0,-23,128,'#62ffefea','#3bdcfa77')
+ c.restore()
+ function arch(r){
+  c.beginPath();c.moveTo(-r,-7);c.arc(0,-138,r,Math.PI,tau);c.lineTo(r,-7)
+ }
+ function rim(r,w,color){
+  arch(r);c.lineWidth=w;c.strokeStyle=color;c.stroke()
+ }
+ // A miniature vista through the aperture. The rings converge on the distant tower.
+ c.save()
+ arch(67);c.clip()
+ rect(-68,-206,136,201,'#102441')
+ if(sky&&sky.width&&sky.height){
+  const w=sky.width,h=sky.height
+  c.drawImage(sky,.72*w-.325*h,.01*h,.65*h,.97*h,-67,-206,134,200)
+ }
+ rect(-67,-206,134,200,grad(-206,200,'#023663bb','#1423454d','#04467490','#69fdeaed'))
+ c.translate(0,-113)
+ c.save()
+ c.scale(1,1.57)
+ const mist=c.createRadialGradient(0,0,22,0,0,70)
+ mist.addColorStop(0,'#1675be00');mist.addColorStop(.74,'#30e7ff32');mist.addColorStop(1,'#78ffee99')
+ rect(-68,-69,136,138,mist)
+ c.restore()
+ const alpha=c.globalAlpha
+ for(let i=0;i<3;i++){
+  const u=(t*.28+i/3)%1
+  c.globalAlpha=alpha*.32*Math.sin(u*Math.PI)
+  oval(0,0,5+69*u*u,8+111*u*u,'',high,.65+u)
+ }
+ c.globalAlpha=alpha
+ for(let i=1;i<44;i++){
+  const u=(scatter(i)+t*(.12+scatter(43+i)*.12))%1,a=i*2.4+t*.13
+  const x=Math.cos(a)*62*u,y=Math.sin(a)*98*u,k=Math.sin(Math.PI*u)
+  beamLine(x,y,x*(1+.1*k),y*(1+.1*k),(.35+1.55*k),i%4?'#c1ffffc4':'#ffe29bc9')
+ }
+ c.restore()
+ // Fluted brass casing, enamel channel and inset luminous trim.
+ rim(72,20,dark)
+ rim(72,16,grad(-220,206,edge,brass,'#714128','#f6b95f','#67402d'))
+ rim(72,11,'#3b2c2a')
+ rim(72,8,'#1d3d49')
+ rim(78,1.25,edge)
+ rim(65,2.5,light)
+ rim(63,1.25,high)
+ c.save()
+ c.translate(0,-138)
+ for(let i=0;i<=36;i++){
+  rect(-75,-1,i%3===0?6:3,2,i%3===0?edge:brass)
+  c.rotate(Math.PI/36)
+ }
+ c.restore()
+ const body=grad(-138,125,'#ffc56e','#443126','#bb8039','#ffe7aa','#72452c')
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1)
+  box(70,-137,6,112,2,body,dark)
+  rect(71,-101,1,64,edge)
+  box(60,-37,24,25,4,grad(-37,25,edge,brass,dark,'#31495a'),dark,2)
+  box(56,-18,33,11,3,grad(-18,11,edge,brass,'#473032'),dark,2)
+  oval(72,-27,4,4,light,dark,1.5)
+  c.translate(73,-124)
+  oval(0,0,18,18,dark,brass,2)
+  c.save();c.rotate(t*.35)
+  for(let i=0;i<12;i++){
+   rect(-2.5,-20,5,7,'#d19549');rect(-2.5,-20,5,1,edge)
+   if(i%2===0)rect(-1,-13,2,12,brass)
+   c.rotate(tau/12)
+  }
+  c.restore()
+  oval(0,0,14,14,'',grad(-15,30,edge,brass,'#945132'),3.5)
+  oval(0,0,7,7,dark,edge,1.5)
+  oval(0,0,4,4,light)
+  oval(-1,-1,1.8,1.8,high)
+  c.restore()
+ }
+ box(-94,-10,188,10,4,grad(-10,10,'#ffe4a0','#91643d',dark),dark,1.5)
+ oval(0,-9,61,3,'#adfff2cd')
+ const y=-215+Math.sin(t*2)*1.6
+ halo(0,y,33,light+'ac',light+'3b')
+ poly([0,y-21,11,y-4,23,y,10,y+5,0,y+21,-10,y+5,-23,y,-11,y-4],dark,edge,2)
+ poly([0,y-14,7,y,0,y+14,-7,y],light,brass,1.4)
+ poly([0,y-13,2,y,0,y+9,-5,y],high)
+ for(let i=0;i<12;i++){
+  const u=(scatter(141+i)+t*.31)%1,x=(scatter(87+i)-.5)*117+3*Math.sin(t+i)
+  const r=Math.sin(Math.PI*u)*(1.2+scatter(23+i))
+  oval(x,-10-72*u,r*.6,r,i%3?high:edge)
+ }
+ c.restore()
 }
 
 ;
@@ -12335,12 +12478,13 @@ function resumeJournal(key){
   clearKeys();demo=false;G=g;autoAt=-1
   // Earlier v6 snapshots can contain a transient enemy target and zoom.
   delete g.pan;g.zoom=1;followHero(g)
+  if(towerExitOpen(g)&&!Number.isFinite(g.exitX))openTowerExit(g)
   if(key==='route'){routeIndex=g.level-1;profile.hero=g.a.hero;persist()}
   if(page){storyPage=page;for(const k of ['at','t','red'])if(Number.isFinite(page[k]))page[k]+=clock-time}
   screen=snap.meta.state
   sound.unlock();sound.loadout?.(g.a.hero,g.chapter);sound.setMute(muted)
   sound.boss(g.enemies.some(e=>e.type==='bear'&&living(e)));sound.pause(screen!=='play')
-  if(screen==='play'){g.a.inv=Math.max(g.a.inv,.45);caption('已续战  ·  '+(g.tower?'星轨塔第 '+g.tower.floor+' 层':island[g.level-1].name),.98)}
+  if(screen==='play'){g.a.inv=Math.max(g.a.inv,.45);if(!towerExitOpen(g))caption('已续战  ·  '+(g.tower?'星轨塔第 '+g.tower.floor+' 层':island[g.level-1].name),.98)}
   journal(true)
  }catch{toast('续战记录无法载入，可开始新的挑战')}
 }
@@ -12350,6 +12494,7 @@ function resumeJournal(key){
 let towerPick=profile.hero,starCursor=0
 const giftTint=['#ffb271','#9edaff','#71f7c0','#ddbcff'],giftBand=['锋芒','守护','复苏','秘术']
 function towerOperate(id){
+ if(id==='tower-next'){advanceTower(G);return true}
  if(id==='tower'){towerPick=journalMeta.tower?.hero??profile.hero;menu('tower');sound.unlock();sound.play('select');return true}
  if(id==='continue-route'||id==='continue-tower'){resumeJournal(id.slice(9));return true}
  if(id.startsWith('tower-hero-')){towerPick=+id.at(-1);sound.play('select',.6);return true}
@@ -12370,6 +12515,7 @@ function towerOperate(id){
  return false
 }
 function towerKey(k){
+ if(screen==='play'&&k==='Enter'&&towerExitOpen(G))return towerOperate('tower-next')
  const enter=k==='Space'||k==='Enter',esc=k==='KeyP'||k==='Escape',side=['ArrowLeft','KeyA'].includes(k)?-1:['ArrowRight','KeyD'].includes(k)?1:0
  if(screen==='home'&&k==='KeyS')return towerOperate('tower')
  if(screen==='home'&&k==='KeyL'&&journalMeta.route)return towerOperate('continue-route')
@@ -12544,8 +12690,13 @@ function towerHud(g){
  const t=g.tower,y=Object.keys(g.ailments).length?176:130
  t.gifts.forEach((k,i)=>{c.save();if(k==='revive'&&t.spent)c.globalAlpha=.33;giftIcon(k,56+i*46,y,15);c.restore()})
  if(t.ward)label('护盾 ×'+t.ward,54,y+38,17,teal,'left',4)
- if(t.modifier==='rush')label(g.raw<=16?'送达倒计时  '+Math.ceil(16-g.raw):'送达超时',1370,108,18,gold,'right',4)
- if(g.done>0&&t.floor<30)label('第 '+t.floor+' 层已突破',720,320,41,gold,'center',6,true)
+ if(t.modifier==='rush'&&!g.done)label(g.raw<=16?'送达倒计时  '+Math.ceil(16-g.raw):'送达超时',1370,108,18,gold,'right',4)
+}
+function towerExitPrompt(g,x,y){
+ box(x,y,420,88,13,grad(y,88,'#19374cf7','#091929f7'),'#dfc28b',2.5)
+ label('第 '+g.tower.floor+' 层已突破',x+113,y+29,25,ivory,'center',2)
+ label(g.a.x>=g.exitX-24?'向右进入  ››':'向右走进星门  ››',x+113,y+61,21,teal,'center',2)
+ actionButton('tower-next','下一层  ›',x+218,y+9,192,66,true,29)
 }
 function towerOverlay(){
  const g=G,t=g.tower,pause=screen==='pause',won=screen==='win',col=won?gold:teal
@@ -12719,6 +12870,7 @@ const {pollPad,drawPadFocus,isPad,padKey}=(()=>{
   }
   if(screen==='play'){
    page='play';focus='';repeat=0
+   if((edge&bit(bindings.hit))&&towerExitOpen(G)){advanceTower(G);return}
    for(const [key,i] of combat){
     if(edge&bit(i)){owns.add(key);operate(key)}
     else if(!(bits&bit(i)))releaseOwned(key)
@@ -12925,7 +13077,7 @@ function pointDown(e){
  try{canvas.setPointerCapture(e.pointerId)}catch{}
  canvas.focus({preventScroll:true})
  if(id){
-  if(screen==='play'&&id!=='pause')pointers.set(e.pointerId,id)
+  if(screen==='play'&&id!=='pause'&&id!=='tower-next')pointers.set(e.pointerId,id)
   operate(id);draw()
  }
  else if(screen==='play'&&!touch){
@@ -12942,7 +13094,7 @@ function pointUp(e){
 }
 function pointMove(e){
  mouse=locate(e)
- if(e.pointerType!=='touch'||screen!=='play'||G.done)return
+ if(e.pointerType!=='touch'||screen!=='play'||(G.done&&!towerExitOpen(G)))return
  const id=pointers.get(e.pointerId)
  if(!id)return
  let next
@@ -13660,6 +13812,11 @@ function sfViewport(){
   if(screen!=='play')return
   edgeHints(g,origin,viewW,v.l,w-v.r,foot*scale-65,1)
   header(g)
+  if(towerExitOpen(g)){
+   const s=Math.min(.84,(sw-16)/420,Math.max(.61,sh/710))
+   const y=v.t+(sw<620?Math.min(.82,sw/680)*136:Math.min(sw/1440,sh/690)*118)
+   layer(midX-210*s,y,s,()=>towerExitPrompt(g,0,0))
+  }
   if(!demo||a.state!=='ult')pad(a)
  }
  function panel(){

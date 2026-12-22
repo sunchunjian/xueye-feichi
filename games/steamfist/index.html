@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="icon" href="data:,"><meta name="theme-color" content="#101b27"><meta name="description" content="剑术、魔法与蒸汽机械。五位英雄，三章故事与三十层随机星轨塔。"><link rel="preload" as="image" href="./spire.webp"><title>蒸汽铁拳 · 第十三声钟 · 沉钟林与星轨塔</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="icon" type="image/png" href="./icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="蒸汽铁拳"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#101b27"><meta name="description" content="剑术、魔法与蒸汽机械。五位英雄，三章故事与三十层随机星轨塔。"><link rel="preload" as="image" href="./spire.webp"><title>蒸汽铁拳 · 第十三声钟 · 沉钟林与星轨塔</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{width:100%;height:100%;margin:0;background:#08141d;overflow:hidden;touch-action:none}
@@ -11,7 +11,70 @@ canvas{width:100%;height:100%;display:block;outline:none;touch-action:none}
 #wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffcb68;font:900 20px "Microsoft YaHei",sans-serif;letter-spacing:4px}
 @media(orientation:portrait){main{width:100vw}}
 #wait{background:linear-gradient(90deg,#08152ac9,#070c1b80),url(./spire.webp) center/cover;text-shadow:0 2px 4px #05080b}#wait>div{background:#0a1426df;padding:3%;border:1px solid #ddb26e;border-radius:16px}</style></head>
-<body><main><canvas width="1440" height="810" id="game" tabindex="0" aria-label="蒸汽铁拳。C 角色养成，E 魔导刻印，V 故事，S 爬塔，回车开始，A D 左右，空格跳跃，J 连拳，K 机炮，L 升龙，Shift 冲刺，R 绝技，B 骨骼，Esc 暂停。"></canvas><div id="wait"><div style="width:45%;text-align:center;font-size:clamp(12px,1.8vw,26px)">蒸汽引擎预热中　<span id="percent">0%</span><div style="margin-top:18px;height:6px;background:#233948"><div id="heat" style="height:6px;width:0;background:linear-gradient(90deg,#d08639,#ffeb9a);transition:width .15s"></div></div></div></div></main>
+<body><main><canvas width="1440" height="810" id="game" tabindex="0" aria-label="蒸汽铁拳。C 角色养成，E 魔导刻印，V 故事，S 爬塔，回车开始，A D 左右，空格跳跃，J 连拳，K 机炮，L 升龙，Shift 冲刺，R 绝技，B 骨骼，Esc 暂停。"></canvas><div id="wait"><div style="width:45%;text-align:center;font-size:clamp(12px,1.8vw,26px)">蒸汽引擎预热中　<span id="percent">0%</span><div style="margin-top:18px;height:6px;background:#233948"><div id="heat" style="height:6px;width:0;background:linear-gradient(90deg,#d08639,#ffeb9a);transition:width .15s"></div></div></div></div><style>
+:root{--br:#e3bc77;--ice:#89f6ec;--ui:#fff4d4;--sx: max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--sy:env(safe-area-inset-top,0px);--ey:env(safe-area-inset-bottom,0px)}
+body{position:fixed;inset:0;height:100%;height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:var(--sy) var(--sx) var(--ey);background:#061120;color:var(--ui);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+main{width:min(100%,177.77778dvh);flex:none}
+#game{display:block;touch-action:none}
+#sf-deck{display:block;flex:none;aspect-ratio:1440/330;background:#091524;touch-action:none}
+#sf-open,#sf-hub,#sf-dialog button{border:1.5px solid var(--br);color:var(--ui);font:700 clamp(12px,1.38vw,20px) -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;background:linear-gradient(#223755,#09182bf7);border-radius:9px;cursor:pointer;box-shadow:0 2px 7px #0007;touch-action:manipulation;display:flex;gap:.34em;align-items:center;justify-content:center}
+#sf-open,#sf-hub{position:absolute;right:26.3%;top:3.22%;height:5.86%;min-height:30px;padding:0 .68em;z-index:2;letter-spacing:.02em}
+#sf-open[data-state=ready]{color:var(--ice);border-color:#81cec6}
+#sf-open svg{height:1.12em;width:1.12em;color:#ffda88}
+#sf-hub{right:auto;left:2.3%;font-size:clamp(12px,1.15vw,17px);min-width:65px;min-height:31px}
+#sf-open:active,#sf-hub:active,#sf-dialog button:active{filter:brightness(1.35)}
+#sf-dialog{position:fixed;inset:0;display:grid;z-index:10;place-items:center;background:#020b1dd9;padding:max(12px,var(--sy)) max(14px,var(--sx)) max(12px,var(--ey));touch-action:pan-y}
+#sf-sheet{position:relative;width:min(100%,560px);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:24px;border-radius:20px;border:1px solid var(--br);background:linear-gradient(115deg,#132740fa 12%,#071633dd 80%),url(./spire.webp) center/cover;box-shadow:0 20px 65px #000a;touch-action:pan-y}
+#sf-sheet *{touch-action:pan-y}
+#sf-sheet h2{font-size:clamp(22px,3vw,29px);line-height:1.2;letter-spacing:.045em;margin:0 0 7px;color:#fff3d2}
+#sf-sheet .sf-cover{display:flex;align-items:center;gap:15px;padding-right:39px}
+.sf-cover img{width:63px;height:63px;border-radius:14px;box-shadow:0 0 0 1px #f5c56d99}
+#sf-sheet .sf-cover p{font-weight:600;color:#ffe19a;font-size:13px;margin:0}
+#sf-sheet #sf-close{position:absolute;top:14px;right:13px;width:40px;height:40px;font:26px Arial;border-radius:50%;border-color:#bfcdde66}
+#sf-guide{margin:18px 0 14px;padding:13px 16px;line-height:1.65;font-size:14px;color:#d7e9fd;background:#08182bc9;border:1px solid #9fbed833;border-radius:12px}
+#sf-note{color:#8ceee2;font-size:14px;font-weight:600;line-height:1.5;min-height:22px;margin:9px 0}
+#sf-meter{height:7px;background:#030a14;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px #d8e1f522}
+#sf-progress{width:0;height:100%;transition:width .2s;background:linear-gradient(90deg,#3b989c,#80fff0)}
+#sf-sheet #sf-download{min-height:47px;font-size:17px;width:100%;color:#311c03;border-color:#ffe4a4;background:linear-gradient(#ffed99,#efa73e);margin-top:18px}
+#sf-download:disabled{opacity:.7;cursor:progress}
+#sf-sheet small{display:block;font-size:12px;line-height:1.55;color:#b2c4d6;margin:13px 0 0}
+#sf-tip{display:none}
+#sf-open[hidden],#sf-hub[hidden],#sf-dialog[hidden],#sf-deck[hidden],#sf-tip[hidden]{display:none}
+@media (pointer:coarse){
+ #sf-open{min-height:34px}
+ body{background:linear-gradient(#03122786,#071526aa,#030c1af0),url(./spire.webp) center/cover}
+}
+@media (orientation:portrait) and (pointer:coarse){
+ #sf-open{position:fixed;top:calc(18px + var(--sy));right:20px;font-size:15px;min-height:42px;padding-inline:15px}
+ #sf-hub{position:fixed;top:calc(18px + var(--sy));left:20px;min-height:42px}
+ #sf-tip{position:fixed;bottom:calc(24px + var(--ey));font-size:14px;color:#e7edf7;display:block;text-align:center;padding:8px 16px;border-radius:28px;background:#061629c2;pointer-events:none}
+}
+@media (max-height:500px){
+ #sf-sheet{padding:14px 20px;width:min(100%,670px);border-radius:15px}
+ #sf-sheet h2{font-size:20px;margin-bottom:3px}
+ #sf-sheet .sf-cover img{width:43px;height:43px;border-radius:9px}
+ #sf-guide{font-size:13px;line-height:1.4;padding:8px 11px;margin:10px 0}
+ #sf-sheet small,#sf-note{margin:6px 0 0}
+ #sf-sheet #sf-download{margin-top:9px;min-height:42px}
+}
+</style>
+<button id="sf-open" type="button" aria-label="离线下载和安装" data-state="idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>离线下载</span></button>
+<button id="sf-hub" type="button" hidden>‹ 游戏中心</button>
+</main>
+<canvas id="sf-deck" width="1440" height="330" hidden aria-label="触控操作区"></canvas>
+<div id="sf-tip">横过手机可放大游戏画面</div>
+<div id="sf-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-title" hidden>
+ <section id="sf-sheet">
+  <button id="sf-close" aria-label="关闭" type="button">×</button>
+  <div class="sf-cover"><img alt="" src="./apple-touch-icon.png"><div><h2 id="sf-title">离线游玩</h2><p>蒸汽铁拳　·　三章故事与星轨塔</p></div></div>
+  <div id="sf-guide">在 iPhone 的 Safari 中点「分享」→「添加到主屏幕」，打开「作为网页 App 打开」。添加后从桌面图标进入，再点下方按钮下载。</div>
+  <div id="sf-meter" role="progressbar" aria-label="离线资源" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="sf-progress"></div></div>
+  <div id="sf-note" role="status">下载后即可离线游玩，建议连接 Wi-Fi。</div>
+  <button id="sf-download" type="button">下载完整游戏　约 32 MB</button>
+  <small>请在下载完成前保持页面打开。游戏进度保存在当前入口和设备，清除网站数据可能丢失存档。更新资源不会重置进度。</small>
+ </section>
+</div>
+
 <script>
 'use strict';
 let canvas=document.querySelector('#game'), c=canvas.getContext('2d',{alpha:false}), W=1440,H=810,Y=548;
@@ -5645,9 +5708,11 @@ function actionButton(id,txt,x,y,w,h,primary=true,s=25){
  c.restore()
 }
 function utility(id,x,y){
- const h=area(id,x-25,y-25,50,50)
- box(x-23,y-23,46,46,9,h?'#56687c':'#10202cde','#ffe3ac',1.8)
+ const large=touch&&id==='pause'
+ const h=large?area(id,x-56,0,112,112):area(id,x-25,y-25,50,50)
  c.save();c.translate(x,y)
+ if(large)c.scale(1.45,1.45)
+ box(-23,-23,46,46,9,h?'#56687c':'#10202cde','#ffe3ac',1.8)
  if(id==='pause'){rect(-9,-10,6,20,ivory);rect(3,-10,6,20,ivory)}
  if(id==='sound'){
   poly([-13,-5,-7,-5,0,-11,0,11,-7,5,-13,5],ivory)
@@ -5681,7 +5746,7 @@ const skills=[
 ]
 function skillRow(a){
  if(G.practice&&!demo&&!G.drill&&!touch)trainingStrip(a)
- return touch?thumbBar(a):desktopControls(a)
+ return touch?sfMobile.drawPad(a):desktopControls(a)
 }
 function hud(){
  const g=G,a=g.a,boss=g.enemies.find(e=>e.type==='bear'&&living(e))
@@ -8474,16 +8539,24 @@ function boardwalk(g){
  }
  return stageRoads[style]
 }
-// Touch targets are centred around the right thumb. No extra actions or gestures.
+// Separate the two rows so the corners of their hit boxes cannot steal a tap.
+// Design coordinates convert to 49+ CSS pixels on a 320px high landscape view.
+const thumbKeys=[
+ ['jump',1010,716,53,5,132,138],['dash',1151,716,53,3,132,138],
+ ['hit',1313,711,69,0,164,148],['gun',1330,568,50,1,132,124],
+ ['upper',1186,568,50,2,132,124],['ult',1042,568,53,4,132,124],
+ ['magic',869,716,51,0,132,138]
+]
+const steerAxis=196
 function thumbBar(a){
  const words=combatWords(a)
- const keys=[['jump',1035,737,50,5],['dash',1163,739,50,3],['hit',1316,728,66,0],['gun',1351,597,46,1],['upper',1184,607,48,2],['ult',1063,607,52,4],['magic',910,732,47,0]]
+ const keys=thumbKeys
  const cooldown={upper:a.cd/(2.3*a.stats.talent.skill),dash:a.boost/(a.hero===1?.55:a.hero===3?.62:.78),gun:a.locked/1.24,ult:Math.max(a.ultCD/ULT_LOCK,1-a.energy/100),magic:a.magicCD/(G.tower?G.tower.gifts.includes('spring')?16:24:14)}
  const remain={upper:a.cd,dash:a.boost,gun:a.locked,ult:a.ultCD,magic:a.magicCD}
  for(let j=0;j<keys.length;j++){
-  let [id,x,y,r,ic]=keys[j]
-  const power=id==='ult'&&ultReady(a),hot=held.has(id),k=r+8
-  area(id,x-k,y-k,k*2,k*2)
+  let [id,x,y,r,ic,w,h]=keys[j]
+  const power=id==='ult'&&ultReady(a),hot=held.has(id)
+  area(id,x-w/2,y-h/2,w,h)
   if(hot)y+=4
   const line=power?gold:hot?teal:id==='magic'?spells[a.sigil][1]:id==='hit'?'#ffc35d':'#eacba1'
   if(power)halo(x,y,r*1.63,'#ffffcc','#f2a42fa6')
@@ -8497,18 +8570,21 @@ function thumbBar(a){
    const text=id==='ult'&&a.ultCD<=0?Math.floor(a.energy)+'%':remain[id]>1?Math.ceil(remain[id])+'s':remain[id].toFixed(1)
    label(text,x,y-6,26,ivory,'center',3)
   }
-  if(id==='gun'&&(a.heat>0||a.power>0))meter(x-r*.66,y-33,r*1.32,6,a.power||a.heat,teal,gold)
+  if(id==='gun'&&(a.heat>0||a.power>0))meter(x-r*.66,y-33,r*1.32,6,a.power||a.heat/100,teal,gold)
   rect(x-r,y+r*.31,r*2,r*.7,grad(y+r*.31,r*.64,'#08142d00','#081325df','#081325'))
-  label(j===6?spells[a.sigil][0]:words[j],x,y+r*.56,id==='hit'?24:words[j]?.length>=4?15:18,line,'center',4)
+  const txt=id==='magic'?spells[a.sigil][0]:words[j]
+  label(txt,x,y+r*.50,Math.min(id==='hit'?28:22,r*1.49/txt.length),line,'center',4)
   c.restore()
  }
- for(const [id,x,s] of [['left',105,-1],['right',255,1]]){
-  const y=705
-  area(id,x-73,y-78,146,155)
-  oval(x,y,65,65,held.has(id)?'#32526ae6':'#0b1f35ba',held.has(id)?teal:'#f3d088',3)
-  oval(x,y,58,58,'','#9aaeb880',1)
+ box(81,659,230,74,35,'#0a1929a0','#ac946550',2)
+ for(const [id,s] of [['left',-1],['right',1]]){
+  const y=696,x=steerAxis+86*s
+  area(id,x-86,y-94,172,188)
+  oval(x,y,69,69,held.has(id)?'#32526ae6':'#0b1f35df',held.has(id)?teal:'#f3d088',3)
+  oval(x,y,62,62,'','#9aaeb880',1)
   poly([x+s*27,y,x-s*14,y-31,x-s*14,y+31],ivory)
  }
+ oval(steerAxis+(held.has('right')?10:held.has('left')?-10:0),696,4,4,held.has('left')||held.has('right')?teal:gold)
 }
 
 ;
@@ -12689,7 +12765,7 @@ function fullscreen(){
  try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{})}catch{}
 }
 function pauseGame(){
- if(screen==='play'){screen='pause';sound.pause(true);clearKeys();journal(true)}
+ if(screen==='play'){screen='pause';sound.pause(true);pointers.clear();clearKeys();journal(true)}
  else if(screen==='pause'){screen='play';sound.pause(false);sound.unlock()}
 }
 function menu(id){
@@ -12788,20 +12864,66 @@ function key(e){
  if(screen!=='play'){if(k==='Enter'||k==='Space')confirmMenu();return}
  if(layout[k])operate(layout[k])
 }
-function locate(e){const r=canvas.getBoundingClientRect();return {x:W*(e.clientX-r.left)/r.width,y:H*(e.clientY-r.top)/r.height}}
-function selectAt(q){return buttons.slice().reverse().find(b=>inBox(b,q.x,q.y))?.id}
+function locate(e){if(sfMobile.detached)return sfMobile.point(e);const r=canvas.getBoundingClientRect();return {x:W*(e.clientX-r.left)/r.width,y:H*(e.clientY-r.top)/r.height}}
+function selectAt(q,coarse=false){
+ const exact=buttons.slice().reverse().find(b=>inBox(b,q.x,q.y))?.id
+ if(exact||!coarse)return exact
+ // Fill small gaps between thumb controls, and extend tiny menu buttons into
+ // empty space only. A real neighbouring button always wins over this margin.
+ let id,best=Infinity
+ for(const b of buttons){
+  if(screen==='play'&&(b.id==='magic'||b.id==='ult'||b.id==='pause'))continue
+  const dx=Math.max(0,Math.abs(q.x-b.x-b.w*.5)-b.w*.5)
+  const dy=Math.max(0,Math.abs(q.y-b.y-b.h*.5)-b.h*.5)
+  const d=dx*dx+dy*dy
+  if(d<best&&dx<=Math.max(8,(104-b.w)/2)&&dy<=Math.max(8,(104-b.h)/2)){
+   best=d;id=b.id
+  }
+ }
+ return id
+}
 function pointDown(e){
- e.preventDefault();mouse=locate(e);const id=selectAt(mouse)
- touch=touch||e.pointerType==='touch'
- canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true})
- if(id){pointers.set(e.pointerId,id);operate(id);draw()}
+ e.preventDefault();mouse=locate(e)
+ const finger=e.pointerType==='touch'
+ if(finger&&!touch){touch=true;draw()}
+ const id=selectAt(mouse,finger)
+ try{canvas.setPointerCapture(e.pointerId)}catch{}
+ canvas.focus({preventScroll:true})
+ if(id){
+  if(screen==='play'&&id!=='pause')pointers.set(e.pointerId,id)
+  operate(id);draw()
+ }
  else if(screen==='play'&&!touch){
   const cmd=e.button===2?'gun':'hit';pointers.set(e.pointerId,cmd);operate(cmd)
  }
 }
 function pointUp(e){
- const id=pointers.get(e.pointerId);if(id)release(id)
+ const id=pointers.get(e.pointerId)
+ if(!id)return
  pointers.delete(e.pointerId)
+ for(const other of pointers.values())if(other===id)return
+ release(id)
+ if(e.type==='pointercancel')use(id)
+}
+function pointMove(e){
+ mouse=locate(e)
+ if(e.pointerType!=='touch'||screen!=='play'||G.done)return
+ const id=pointers.get(e.pointerId)
+ if(!id)return
+ let next
+ if(id==='left'||id==='right'||id==='steer'){
+  // Stay in this lane until release, with a small centre dead band.
+  next=mouse.x>455||mouse.y<478||Math.abs(mouse.x-steerAxis)<13?'steer':mouse.x<steerAxis?'left':'right'
+ }else if(['hit','gun','dash','jump','upper'].includes(id)){
+  // Slide onto a weapon after a dash or between weapons for combo branches.
+  // Outermost pixels cannot trigger a branch, spell or ultimate on a slip.
+  const key=thumbKeys.find(([k,x,y,r])=>(k==='hit'||k==='gun')&&Math.hypot(mouse.x-x,mouse.y-y)<r*.82)
+  if(key)next=key[0]
+ }
+ if(!next||next===id)return
+ pointUp(e)
+ pointers.set(e.pointerId,next)
+ if(next!=='steer')operate(next)
 }
 function pilot(dt){
  // Demonstration uses normal player input, hits and enemy AI.
@@ -12828,7 +12950,8 @@ function pilot(dt){
 }
 window.startDemo=()=>{reset();demo=true;debug=false}
 function draw(){
- syncClarity()
+ sfMobile.arrange();syncClarity()
+ if(screen!=='play')pointers.clear()
  buttons=[]
  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);c.globalAlpha=1;c.lineJoin='round';c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
  if(screen==='home'||screen==='guide'||screen==='roster')home()
@@ -12869,18 +12992,212 @@ Promise.all(Object.entries(pack).map(async ([k,url])=>{
 })).then(()=>{
  if(drawFoe.warm)drawFoe.warm(c,assets.beasts);drawRaider.warm?.(c,assets.raiders)
  canvas.addEventListener('pointerdown',pointDown)
- canvas.addEventListener('pointermove',e=>{mouse=locate(e)})
+ canvas.addEventListener('pointermove',pointMove)
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,pointUp)
  canvas.addEventListener('contextmenu',e=>e.preventDefault())
  window.addEventListener('keydown',key)
  window.addEventListener('keyup',e=>{if(layout[e.code])release(layout[e.code])})
  window.addEventListener('pagehide',()=>journal(true))
- window.addEventListener('blur',()=>{if(screen==='play')pauseGame();clearKeys()})
+ window.addEventListener('blur',()=>{pointers.clear();if(screen==='play')pauseGame();clearKeys()})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play')pauseGame()})
  touch=matchMedia('(pointer:coarse)').matches
  document.querySelector('#wait').remove()
  setupClarity();draw();window.gameReady=true;requestAnimationFrame(frame)
 }).catch(e=>{document.querySelector('#wait').textContent='加载中断，请刷新页面重试';console.error(e)})
 
+
+
+;// Called from both home screens. Communicate only with the exact game registration.
+function steamFistOffline(relative){
+ const base=new URL(relative,document.baseURI),script=new URL('sw.js',base).href
+ const unsupported='请在 iPhone 的 Safari 中打开游戏，允许本机存储后重试。'
+ async function worker(){
+  if(!('serviceWorker' in navigator)||!('caches' in window))throw Error(unsupported)
+  let reg=await navigator.serviceWorker.getRegistration(base.href)
+  if(reg?.scope!==base.href||!reg.active){
+   try{reg=await navigator.serviceWorker.register(script,{scope:base.href,updateViaCache:'none'})}
+   catch{throw Error('离线服务未连接，请先联网打开一次。')}
+  }
+  if(reg.scope!==base.href)throw Error(unsupported)
+  const limit=Date.now()+18000
+  while(!reg.active||reg.active.state!=='activated'){
+   if(Date.now()>limit)throw Error('离线服务启动超时，请重试。')
+   await new Promise(ok=>setTimeout(ok,100))
+  }
+  return reg
+ }
+ async function request(action,onprogress){
+  const reg=await worker()
+  if(action==='save'&&navigator.onLine){
+   try{await Promise.race([reg.update(),new Promise(r=>setTimeout(r,2500))])}catch{}
+   const limit=Date.now()+5500
+   while((reg.installing||reg.waiting||reg.active?.state!=='activated')&&Date.now()<limit)await new Promise(r=>setTimeout(r,100))
+  }
+  return new Promise((resolve,reject)=>{
+   const pipe=new MessageChannel()
+   let timer
+   const renew=()=>{clearTimeout(timer);timer=setTimeout(()=>{pipe.port1.close();reject(Error('下载超时，请重试。已保存的资源可以续传。'))},85000)}
+   pipe.port1.onmessage=e=>{
+    const v=e.data
+    if(v.state==='progress'){renew();onprogress?.(v);return}
+    clearTimeout(timer);pipe.port1.close()
+    if(v.state==='error')reject(Error(v.message))
+    else resolve(v)
+   }
+   renew()
+   try{reg.active.postMessage({steamfist:action},[pipe.port2])}catch{clearTimeout(timer);reject(Error('离线服务正在更新，请稍后重试。'))}
+  })
+ }
+ return {status:()=>request('status'),save:fn=>request('save',fn)}
+}
+
+;// Player controls stay on the same logical grid while the lower thumb deck can detach.
+const sfMobile=(()=>{
+ const $=id=>document.getElementById(id),stage=canvas.parentElement,deck=$('sf-deck'),dc=deck.getContext('2d',{alpha:false})
+ const btn=$('sf-open'),captionNode=btn.querySelector('span'),panel=$('sf-dialog'),exit=$('sf-close'),download=$('sf-download'),msg=$('sf-note')
+ const embedded=parent!==window&&location.hash==='#collection',hub=$('sf-hub'),tip=$('sf-tip')
+ const stand=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches
+ const api=steamFistOffline('./')
+ let busy=false,serial=0,ready=false,split=false,detached=false,prev='',width=0,height=0,hasTouch=false
+ const defaultKeys=thumbKeys.map(row=>row.slice())
+ let playWidth=0,playHeight=0,pauseSize=112
+ const show=amount=>{$('sf-meter').setAttribute('aria-valuenow',Math.round(amount));$('sf-progress').style.width=amount+'%'}
+ function progress(r){
+  const pct=Math.floor(100*r.bytes/r.total)
+  show(pct);captionNode.textContent=pct===100?'正在校验':'下载 '+pct+'%'
+  msg.textContent='已保存 '+r.done+' / '+r.count+'　·　'+(r.bytes/1e6).toFixed(1)+' / '+(r.total/1e6).toFixed(1)+' MB'
+ }
+ function setStatus(r){
+  ready=r.state==='ready'
+  const size=(r.total/1e6).toFixed(1)+' MB'
+  btn.dataset.state=ready?'ready':'idle'
+  show(ready?100:0)
+  download.textContent=ready?'检查并修复离线资源':r.done?'继续下载':'下载完整游戏　'+size
+  msg.textContent=ready?'全部 '+r.count+' 项资源已就绪，可离线启动。':r.done?'已保留 '+r.done+' 项资源，点击继续下载。':'首次下载需要联网，建议使用 Wi-Fi。'
+  captionNode.textContent=ready?'可离线':'离线下载'
+ }
+ function failed(e){
+  btn.dataset.state='error';captionNode.textContent='重试下载';msg.textContent=e.message||'下载未完成，请联网后重试。';download.textContent='重试下载'
+ }
+ async function check(){
+  if(busy)return
+  const id=++serial
+  try{const r=await api.status();if(id===serial)setStatus(r)}catch(e){if(id===serial){msg.textContent=e.message;btn.dataset.state='unavailable'}}
+ }
+ if(stand||embedded)$('sf-guide').textContent=embedded?'在游戏中心里完成下载后，离线时从同一个游戏中心进入。':'在这个桌面图标里下载一次，之后就能从这里离线启动。'
+ btn.onclick=()=>{panel.hidden=false;check();exit.focus({preventScroll:true})}
+ exit.onclick=()=>{panel.hidden=true;btn.focus({preventScroll:true})}
+ panel.addEventListener('click',e=>{if(e.target===panel)exit.click()})
+ window.addEventListener('keydown',e=>{
+  if(panel.hidden)return
+  if(e.code==='Escape')exit.click()
+  if(e.code==='Tab'){e.preventDefault();(document.activeElement===exit?download:exit).focus()}
+  e.stopImmediatePropagation()
+ },true)
+ download.onclick=async()=>{
+  if(busy)return
+  busy=download.disabled=true;serial++;btn.dataset.state='saving';captionNode.textContent='正在下载'
+  msg.textContent='正在检查已保存的文件…';download.textContent='准备离线资源…'
+  try{
+   navigator.storage?.persist?.().catch(()=>{})
+   const info=await api.save(progress)
+   if(info.state!=='ready')throw Error('离线文件还未完整保存，请继续下载。')
+   setStatus(info)
+  }catch(e){failed(e)}finally{busy=download.disabled=false}
+ }
+ function fit(){
+  const styles=getComputedStyle(document.body),px=k=>parseFloat(styles[k])||0
+  const v=window.visualViewport,w=Math.round(Math.min(innerWidth,v?.width||innerWidth)-px('paddingLeft')-px('paddingRight')),h=Math.round(Math.min(innerHeight,v?.height||innerHeight)-px('paddingBottom')-px('paddingTop'))
+  if(w<180||h<160)return
+  const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+  const next=mobile&&w/h<1.52&&h>416
+  // Compare to the size at play/resume. Fold transitions may send dozens of
+  // small resizes. Safari's toolbar alone normally changes only the height.
+  const dw=Math.abs(w-playWidth)/Math.max(1,playWidth),dh=Math.abs(h-playHeight)/Math.max(1,playHeight)
+  if(playWidth&&mobile&&(next!==split||(w>h)!==(playWidth>playHeight)||dw>.30||dh>.4||(dw>.17&&dh>.17))){
+   if(screen==='play'&&G&&!demo)pauseGame()
+   pointers.clear();clearKeys()
+  }
+  hasTouch=mobile;split=next;width=w;height=h;arrange(true)
+ }
+ function arrange(resized=false){
+  const next=screen==='play'&&split&&touch
+  const sig=screen+next
+  if(prev===sig&&!resized)return
+  if(screen!=='play')playWidth=playHeight=0
+  else if(!playWidth){playWidth=width;playHeight=height}
+  const changed=detached!==next
+  prev=sig;detached=next
+  const home=screen==='home'
+  btn.hidden=!home;hub.hidden=!home||!embedded;tip.hidden=!home||!hasTouch
+  if(!home)panel.hidden=true
+  deck.hidden=!next
+  const used=next?1140:810,sw=Math.min(width,height*1440/used)
+  stage.style.width=sw+'px'
+  // Keep the playfield 16:9. Scale the separate two-row control strip
+  // independently so even the 124-unit skill targets span 44 CSS pixels.
+  const logical=next?Math.max(890,Math.min(1440,Math.floor(sw*124/44.1))):1440
+  if(changed||deck.width!==logical){
+   deck.width=logical
+   for(const [index,key] of thumbKeys.entries()){
+    const base=defaultKeys[index]
+    key[1]=base[1]+logical-1440;key[2]=base[2];key[6]=base[6]
+    if(key[0]==='magic'&&logical<1020){
+     // Free room next to the direction keys on narrow portrait phones.
+     key[1]=logical-538;key[2]=546;key[6]=124
+    }
+   }
+  }
+  pauseSize=Math.max(112,Math.ceil(44.1*1440/sw))
+  if(next){
+   deck.style.width=sw+'px';deck.style.height=sw*330/logical+'px'
+  }
+ }
+ function drawPad(a){
+  if(!detached)return thumbBar(a)
+  const pause=buttons.find(t=>t.id==='pause')
+  if(pause&&pauseSize>112){
+   pause.x=1440-pauseSize;pause.w=pause.h=pauseSize
+  }
+  const dw=deck.width
+  const original=c
+  try{
+   c=dc;c.setTransform(1,0,0,1,0,-480);c.globalAlpha=1;c.lineJoin='round';c.imageSmoothingQuality='high'
+   rect(0,480,dw,330,grad(480,330,'#16283c','#081729','#040f1f'))
+   beamLine(0,481,dw,481,2,'#bc9c61')
+   const col=cast[a.hero].color
+   if(dw>=1320){
+    const x=481+(dw-1440)/2
+    headShot(a.hero,x,586,92);label(cast[a.hero].name,x+118,612,25,col,'left')
+    label(a.hp+' / '+a.max,x+118,654,22,ivory,'left')
+    meter(x,702,260,9,a.hp/a.max,col,'#95eee8')
+   }else{
+    const mid=dw<1020?151:196
+    label(a.hp+' / '+a.max,mid,536,30,ivory,'center')
+    meter(mid-106,568,212,10,a.hp/a.max,col,'#95eee8')
+   }
+   thumbBar(a)
+   if(dw<1020)for(const b of buttons){
+    if(b.id==='left'||b.id==='right'){b.y+=10;b.h-=10}
+   }
+  }finally{c=original}
+ }
+ function point(e){
+  const box=deck.getBoundingClientRect()
+  if(e.clientY>=box.top-1)return {x:deck.width*(e.clientX-box.left)/box.width,y:480+330*(e.clientY-box.top)/box.height}
+  const r=canvas.getBoundingClientRect(),y=810*(e.clientY-r.top)/r.height
+  return {x:1440*(e.clientX-r.left)/r.width,y:y>448?-100:y}
+ }
+ deck.addEventListener('pointerdown',pointDown)
+ deck.addEventListener('pointermove',pointMove)
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])deck.addEventListener(ev,pointUp)
+ hub.onclick=()=>parent.postMessage({steamfist:'exit'},location.origin)
+ window.addEventListener('resize',fit)
+ window.visualViewport?.addEventListener('resize',fit)
+ window.addEventListener('pageshow',()=>{fit();check()})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){fit();check()}})
+ fit();check()
+ return {arrange,drawPad,point,get detached(){return detached}}
+})()
 
 </script></body></html>

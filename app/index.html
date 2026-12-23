@@ -76,9 +76,21 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 @media(max-width:400px){.games{gap:9px}.art{width:48px;height:48px;border-radius:12px}.game{padding:12px;gap:10px}.desc{margin-top:3px}.badge{margin-top:4px}}
 @media(max-height:480px){.brand{padding:4px 0}.emblem,.sub{display:none}h1{font-size:25px}.game{min-height:93px;padding:10px}.games{gap:8px}h2{margin:6px 3px}}
 @media(display-mode:standalone){.guide{display:none}}
+
+.expedition.game{background-color:#0a1922;position:relative;border:1px solid #edc27794;isolation:isolate}
+#starvaultCard{background:linear-gradient(110deg,#163a39,#102b34 65%,#293947)}
+#prismCard{background:linear-gradient(110deg,#282346,#1e2046 60%,#332556);border-color:#bea3fe82}
+.expedition .art{width:68px;height:68px;border-radius:14px;box-shadow:0 1px 8px #040c18aa;object-fit:cover;border:1px solid #f7c981a1}
+.expedition .name{color:#ffde94}.expedition .desc{color:#d1dfdc}#prismCard .name{color:#eadbff}
+.expedition .badge{background:#214939;color:#bcffe5}#prismCard .badge{background:#433369;color:#ecdaff}
+.expedition .arrow{color:#ffdd8c}.expedition .info{min-width:0}
+@media(max-width:430px),(max-height:440px){.expedition .art{width:54px;height:54px}}
+@media(min-width:610px) and (max-width:750px){.expedition .art{width:44px;height:44px}.expedition.game{gap:8px;padding:10px}.expedition .name{font-size:15px}}
 </style></head><body><main>
 <header class="brand"><div class="emblem">✦ 🌿 ✦</div><h1>雾夜花园</h1><div class="sub">独立游戏中心 · GAME COLLECTION</div></header>
 <h2>选择一款游戏</h2><section class="games">
+<a class="game expedition" href="../games/starvault/" id="starvaultCard"><img class="art" width="70" height="70" alt="" src="../games/starvault/apple-touch-icon.png"><div class="info"><div class="name">星痕地牢 · 三十层远征</div><div class="desc">六种普攻自由搭配，闯过随机关卡与首领战。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
+<a class="game expedition" href="../games/prism/" id="prismCard"><img class="art" width="70" height="70" alt="" src="../games/prism/apple-touch-icon.png"><div class="info"><div class="name">折光遗迹 · 星石远征</div><div class="desc">借镜面连弹破阵，配对符文，挑战六座遗迹。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game" href="../games/wuyehuayuan/"><div class="art">🌙</div><div class="info"><div class="name">雾夜花园 · 十五关远征</div><div class="desc">植物卡牌、战术搭配与首领挑战。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game" href="../games/wuyehuayuan-wuling/"><div class="art">🪷</div><div class="info"><div class="name">雾夜花园 · 完整版</div><div class="desc">完整内容，完整体验。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game" href="../"><div class="art">🍜</div><div class="info"><div class="name">大胃王 · 暴风吸入</div><div class="desc">快速反应，挑战你的进食纪录。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
@@ -86,7 +98,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 <a class="game" id="sfCard" href="../games/steamfist/"><img class="art" alt="" width="62" height="62" src="../games/steamfist/apple-touch-icon.png"><div class="info"><div class="name">蒸汽铁拳 · 第十三声钟</div><div class="desc">五位英雄，三章故事，挑战三十层星轨塔。</div><span class="badge" id="sfBadge">立即游玩</span></div><span class="arrow">›</span></a>
 </section>
 <aside class="install offline"><b>离线游玩</b><br>建议连接 Wi-Fi 下载。请保持页面打开，直到下载完成。
-<div class="downloads"><button id="sfOnly">单独下载蒸汽铁拳 · 约 32 MB</button><button id="offlineBtn">下载全部 4 款游戏</button></div>
+<div class="downloads"><button id="sfOnly">单独下载蒸汽铁拳 · 约 32 MB</button><button id="offlineBtn">下载全部 6 款游戏</button></div>
 <div id="offlineStatus" role="status">下载后请从同一个桌面图标进入游戏。</div></aside>
 <aside class="install guide"><b>安装到 iPhone 主屏幕</b><br>在 Safari 中点「分享」→「添加到主屏幕」，开启「作为网页 App 打开」。添加后，从桌面的游戏中心图标进入再下载。<button id="install" hidden>安装游戏中心</button></aside>
 <p class="note">进度保存在本机。清除网站数据可能导致存档和离线资源丢失。</p>
@@ -152,7 +164,59 @@ const gameOffline=steamFistOffline('../games/steamfist/')
 const rootURL=new URL('../',document.baseURI),appURL=new URL('./',document.baseURI)
 let busy=false,frame=null,epoch=0
 const otherFiles=[...offlineFiles.filter(p=>p!=='../'),'../part-01.bin','../part-02.bin']
+
+const outings=[['starvault','星痕地牢',28],['prism','折光遗迹',10]];
+async function installed(g){
+ const base=new URL('../games/'+g[0]+'/',document.baseURI);
+ const reg=await navigator.serviceWorker.getRegistration(base.href);
+ if(!reg?.active||reg.scope!==base.href)return false;
+ const keys=(await caches.keys()).filter(v=>v.startsWith('collection-'+g[0]+'-'));
+ for(const n of keys)if((await (await caches.open(n)).keys()).length>=g[2])return true;
+ return false
+}
+async function markNew(){
+ if(!navigator.serviceWorker||!window.caches)return false;
+ const rs=await Promise.all(outings.map(async g=>{
+  const ok=await installed(g);byId(g[0]+'Card').querySelector('.badge').textContent=ok?'可离线':'立即游玩';return ok
+ }));
+ return rs.every(Boolean)
+}
+async function saveNew(cache){
+ for(const g of outings){
+  const base=new URL('../games/'+g[0]+'/',document.baseURI);
+  notice.textContent='正在下载并校验'+g[1]+'…';
+  const reg=await navigator.serviceWorker.register(new URL('sw.js',base),{scope:base.href,updateViaCache:'none'});
+  const start=Date.now();
+  while(reg.active?.state!=='activated'||reg.installing||reg.waiting){
+   if(Date.now()-start>130000)throw Error(g[1]+'下载超时，请重试。');
+   await new Promise(done=>setTimeout(done,160))
+  }
+  await new Promise((resolve,reject)=>{
+   const pipe=new MessageChannel(),timer=setTimeout(()=>reject(Error(g[1]+'校验超时。')),90000);
+   pipe.port1.onmessage=e=>{clearTimeout(timer);pipe.port1.close();if(e.data?.ok)resolve();else reject(Error(g[1]+'资源未就绪。'))};
+   reg.active.postMessage({action:'offline'},[pipe.port2])
+  });
+  const icon=new URL('apple-touch-icon.png',base);
+  const r=await fetch(icon);if(r.ok)await cache.put(icon.href,r);
+ }
+ if(!await markNew())throw Error('两款远征游戏还未下载完整。')
+}
+let sourceCard=null;
+for(const a of document.querySelectorAll('a.expedition')){
+ a.addEventListener('click',evt=>{
+  if(evt.button||evt.ctrlKey||evt.shiftKey||evt.metaKey||evt.altKey)return;
+  if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)return;
+  evt.preventDefault();if(frame)return;
+  sourceCard=a;frame=document.createElement('iframe');
+  frame.id='sfFrame';frame.title=a.querySelector('.name').textContent;frame.allow='fullscreen; autoplay';frame.allowFullscreen=true;
+  frame.src=a.href+'#collection';document.querySelector('main').setAttribute('inert','');
+  document.body.classList.add('playing');history.pushState({collectionGame:true},'',location.href);
+  document.body.append(frame);frame.focus()
+ })
+}
+
 async function allStored(){
+ if(!await markNew())return false;
  const cache=await caches.open('mist-garden-offline-v3')
  const saved=new Set((await cache.keys()).map(k=>k.url))
  return [...otherFiles,'../','../games/wuyehuayuan/','../games/wuyehuayuan-wuling/','./'].every(f=>saved.has(new URL(f,document.baseURI).href))
@@ -179,14 +243,14 @@ async function refresh(){
  if(busy)return
  const id=++epoch
  try{
-  const info=await gameOffline.status()
+  await markNew();const info=await gameOffline.status()
   if(id!==epoch||busy)return
   mark(info)
   if(info.state==='ready'){
    const complete=await allStored()
    if(id!==epoch||busy)return
-   notice.textContent=complete?'4 款游戏已下载完成，可离线游玩。':'蒸汽铁拳已下载，可从游戏中心离线游玩。'
-   allBtn.textContent=complete?'检查全部 4 款游戏':'下载全部 4 款游戏'
+   notice.textContent=complete?'6 款游戏已下载完成，可离线游玩。':'蒸汽铁拳已下载，可从游戏中心离线游玩。'
+   allBtn.textContent=complete?'检查全部 6 款游戏':'下载全部 6 款游戏'
   }
   else if(info.done)notice.textContent='蒸汽铁拳已保留 '+info.done+' 项资源，可继续下载。'
  }catch{}
@@ -197,9 +261,9 @@ async function cacheHub(){
  // The old center uses cache-first for non-navigation requests. A release-specific URL avoids stale HTML.
  const home=new URL('index.html',appURL)
  let res
- try{res=await fetch(home.href+'?collection=sf4-2',{cache:'reload'})}catch{}
+ try{res=await fetch(home.href+'?collection=expeditions6-1',{cache:'reload'})}catch{}
  if(!res?.ok)res=await cache.match(appURL.href)
- if(!res?.ok||!(await res.clone().text()).includes('id="sfCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
+ if(!res?.ok||!(await res.clone().text()).includes('id="prismCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
  await cache.put(appURL.href,res.clone())
  await cache.put(home.href,res)
  return cache
@@ -208,7 +272,7 @@ async function saveOthers(cache){
  const files=otherFiles
  let done=0
  for(const path of files){
-  notice.textContent='蒸汽铁拳已就绪，正在准备另外三款游戏 '+(done+1)+' / '+files.length
+  notice.textContent='两款远征与蒸汽铁拳已就绪，正在准备其余三款游戏 '+(done+1)+' / '+files.length
   const url=new URL(path,document.baseURI)
   const res=await fetch(url,{cache:'reload'})
   if(!res.ok)throw Error('旧游戏资源 '+path.split('/').pop()+' 未能下载，请稍后重试。')
@@ -234,9 +298,9 @@ async function prepare(all){
   if(info.state!=='ready')throw Error('游戏资源未就绪，请重试。')
   mark(info)
   if(all){
-   await saveOthers(cache)
-   allBtn.textContent='检查全部 4 款游戏'
-   notice.textContent='4 款游戏已下载完成，可离线游玩。'
+   await saveNew(cache);await saveOthers(cache)
+   allBtn.textContent='检查全部 6 款游戏'
+   notice.textContent='6 款游戏已下载完成，可离线游玩。'
   }else notice.textContent='蒸汽铁拳已下载完成，可离线游玩。'
  }catch(e){
   notice.textContent='下载未完成。'+e.message+' 已下载的文件会保留。'
@@ -250,7 +314,7 @@ function hideGame(){
  frame.remove();frame=null
  document.body.classList.remove('playing')
  document.querySelector('main').removeAttribute('inert')
- card.focus({preventScroll:true})
+ ;(sourceCard||card).focus({preventScroll:true});sourceCard=null
  refresh()
 }
 card.addEventListener('click',e=>{
@@ -273,7 +337,7 @@ card.addEventListener('click',e=>{
 })
 window.addEventListener('popstate',hideGame)
 window.addEventListener('message',e=>{
- if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin||e.data?.steamfist!=='exit')return
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin||(e.data?.steamfist!=='exit'&&e.data?.returnHub!==true))return
  if(history.state?.collectionGame)history.back()
  hideGame()
 })

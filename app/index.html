@@ -89,7 +89,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 </style></head><body><main>
 <header class="brand"><div class="emblem">✦ 🌿 ✦</div><h1>雾夜花园</h1><div class="sub">独立游戏中心 · GAME COLLECTION</div></header>
 <h2>选择一款游戏</h2><section class="games">
-<a class="game expedition" href="../games/starvault/" id="starvaultCard"><img class="art" width="70" height="70" alt="" src="../games/starvault/apple-touch-icon.png"><div class="info"><div class="name">星痕地牢 · 三十层远征</div><div class="desc">六种普攻自由搭配，闯过随机关卡与首领战。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
+<a class="game expedition" href="../games/starvault/" id="starvaultCard"><img class="art" width="70" height="70" alt="" src="../games/starvault/apple-touch-icon.png"><div class="info"><div class="name">星痕地牢 · 三十层远征</div><div class="desc">内含机甲模式「钢铁回响」。搭配技能，闯过三十层。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/prism/" id="prismCard"><img class="art" width="70" height="70" alt="" src="../games/prism/apple-touch-icon.png"><div class="info"><div class="name">折光遗迹 · 星石远征</div><div class="desc">借镜面连弹破阵，配对符文，挑战六座遗迹。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game" href="../games/wuyehuayuan/"><div class="art">🌙</div><div class="info"><div class="name">雾夜花园 · 十五关远征</div><div class="desc">植物卡牌、战术搭配与首领挑战。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game" href="../games/wuyehuayuan-wuling/"><div class="art">🪷</div><div class="info"><div class="name">雾夜花园 · 完整版</div><div class="desc">完整内容，完整体验。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
@@ -165,20 +165,20 @@ const rootURL=new URL('../',document.baseURI),appURL=new URL('./',document.baseU
 let busy=false,frame=null,epoch=0
 const otherFiles=[...offlineFiles.filter(p=>p!=='../'),'../part-01.bin','../part-02.bin']
 
-const outings=[['starvault','星痕地牢',28],['prism','折光遗迹',10]];
+const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10]];
 async function installed(g){
  const base=new URL('../games/'+g[0]+'/',document.baseURI);
  const reg=await navigator.serviceWorker.getRegistration(base.href);
  if(!reg?.active||reg.scope!==base.href)return false;
- const keys=(await caches.keys()).filter(v=>v.startsWith('collection-'+g[0]+'-'));
+ const keys=(await caches.keys()).filter(v=>v.startsWith('collection-'+g[0].split('/').pop()+'-'));
  for(const n of keys)if((await (await caches.open(n)).keys()).length>=g[2])return true;
  return false
 }
 async function markNew(){
  if(!navigator.serviceWorker||!window.caches)return false;
- const rs=await Promise.all(outings.map(async g=>{
-  const ok=await installed(g);byId(g[0]+'Card').querySelector('.badge').textContent=ok?'可离线':'立即游玩';return ok
- }));
+ const rs=await Promise.all(outings.map(installed));
+ const setStatus=(key,ok)=>{byId(key+'Card').querySelector('.badge').textContent=ok?'可离线':'立即游玩'};
+ setStatus('starvault',rs[0]&&rs[1]);setStatus('prism',rs[2]);
  return rs.every(Boolean)
 }
 async function saveNew(cache){
@@ -261,7 +261,7 @@ async function cacheHub(){
  // The old center uses cache-first for non-navigation requests. A release-specific URL avoids stale HTML.
  const home=new URL('index.html',appURL)
  let res
- try{res=await fetch(home.href+'?collection=expeditions6-1',{cache:'reload'})}catch{}
+ try{res=await fetch(home.href+'?collection=expeditions6-mech-2',{cache:'reload'})}catch{}
  if(!res?.ok)res=await cache.match(appURL.href)
  if(!res?.ok||!(await res.clone().text()).includes('id="prismCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
  await cache.put(appURL.href,res.clone())

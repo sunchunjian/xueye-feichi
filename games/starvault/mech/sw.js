@@ -1,5 +1,5 @@
 'use strict';
-const build='3106133822',cachePrefix='collection-mech-',files=["anvil.webp","apple-touch-icon.png","armor.webp","auxiliary.webp","circuits.webp","frames.webp","hangar.webp","hyperarms.webp","icon-512.png","index.html","manifest.webmanifest","modules.webp","mounts.webp","mpools.webp","mprops.webp","mzone0.webp","mzone1.webp","mzone2.webp","mzone3.webp","mzone4.webp","mzone5.webp","plumes.webp","reign.webp","squad.webp","surges.webp","swarm.webp","treads.webp","tyrants.webp"],name=cachePrefix+build;
+const build='1732341166',cachePrefix='collection-mech-',files=["anvil.webp","apple-touch-icon.png","armor.webp","auxiliary.webp","circuits.webp","frames.webp","hangar.webp","hyperarms.webp","icon-512.png","index.html","manifest.webmanifest","modules.webp","mounts.webp","mpools.webp","mprops.webp","mzone0.webp","mzone1.webp","mzone2.webp","mzone3.webp","mzone4.webp","mzone5.webp","plumes.webp","reign.webp","squad.webp","surges.webp","swarm.webp","treads.webp","tyrants.webp"],name=cachePrefix+build;
 const base=self.registration.scope;
 const resolve=f=>new URL(f,base).href;
 const paths=new Set(files.map(resolve));

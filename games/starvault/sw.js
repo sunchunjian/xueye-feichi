@@ -1,5 +1,5 @@
 'use strict';
-const build='2581750565',cachePrefix='collection-starvault-',files=["apple-touch-icon.png","charms.webp","cliffs.webp","consumables.webp","ember.webp","finals.webp","flash.webp","forest.webp","forge.webp","guests.webp","hordeplus.webp","ice.webp","icon-512.png","index.html","library.webp","lords.webp","manifest.webmanifest","merchant.webp","monsters.webp","props.webp","relics.webp","runes.webp","runesA.webp","runesB.webp","runesC.webp","soil.webp","title.webp","tomb.webp"],name=cachePrefix+build;
+const build='3184341234',cachePrefix='collection-starvault-',files=["apple-touch-icon.png","charms.webp","cliffs.webp","consumables.webp","ember.webp","finals.webp","flash.webp","forest.webp","forge.webp","guests.webp","hordeplus.webp","ice.webp","icon-512.png","index.html","library.webp","lords.webp","manifest.webmanifest","merchant.webp","monsters.webp","props.webp","relics.webp","runes.webp","runesA.webp","runesB.webp","runesC.webp","soil.webp","title.webp","tomb.webp"],name=cachePrefix+build;
 const base=self.registration.scope;
 const resolve=f=>new URL(f,base).href;
 const paths=new Set(files.map(resolve));

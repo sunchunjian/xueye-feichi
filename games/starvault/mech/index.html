@@ -3373,7 +3373,7 @@ function place(g,min,max,avoid=[]){
 }
 function enterRoom(g,route){
  const p=g.p;Object.assign(g,{mode:'fight',time:0,wave:1,field:Field.make(route.map),diff:route.diff,mapId:route.map,bossId:route.map>=54?route.map-54:-1,task:route.task,hits:0,dashes:0,ults:0,loot:0,revived:false,marks:0,bossDead:false,volley:null,over:0,coilTime:0,reactor:Math.min(80,g.reactor||0),arcCD:0,modCD:1,wingCD:.8,orbCD:3,streak:0,combatHits:0,hazardCD:0,shotAmp:0,partBarrel:0,impactTime:0,taskSuccess:false,modPicks:[],upkeep:0,fieldGuard:0,stash:[],bottles:[],vendor:null,offers:[],gateLock:false,chests:[],enemies:[],dead:[],damage:{},total:0,visual:[],lines:[],labels:[],msg:'',messageTime:0,shake:0,freeze:0,shopTimes:0});
- const f=g.field;g.seen.push(route.map);Object.assign(p,{...f.spawn,aim:0,face:1,fire:0,guard:0,immune:1,dash:0,dc:0,moving:false,vx:0,vy:0,cd:[0,.14,.25,.36,.47,.58],blind:0,foot:0,rest:0,flinch:0,boost:0,tilt:0,barrel:0});
+ const f=g.field;g.seen.push(route.map);Object.assign(p,{...f.spawn,aim:0,face:1,fire:0,guard:0,immune:1,dash:0,dc:0,moving:false,vx:0,vy:0,cd:[0,.14,.25,.36,.47,.58],blind:0,foot:0,walk:null,rest:0,flinch:0,boost:0,tilt:0,barrel:0});
  Object.assign(p,{fireId:null,bore:null,trackSpeed:0,belt:0,beltMark:0,roll:0,pitch:0,rise:0,spring:0,sword:null,swordCD:0});
  g.spoors=[];
  if(g.bossId<0){
@@ -3617,7 +3617,10 @@ function drive(g,dt,input){
  const moved=Math.hypot(p.x-prevX,p.y-prevY);p.moving=moved>dt*22;p.rest=p.moving?0:p.rest+dt;
  p.foot+=Math.min(dt*15,moved*.055);p.tilt+=((p.moving?1:0)-p.tilt)*(1-Math.exp(-dt*11));
  if(tracked)tankMotion(g,dt,p.x-prevX,p.y-prevY,hz);
- else if(Math.abs(p.vx)>25)p.face=Math.sign(p.vx);
+ else{
+  if(Math.abs(p.vx)>25)p.face=Math.sign(p.vx);
+  if(!g.headless&&typeof Stride!=='undefined'&&Stride.active(g.hero))Stride.move(g,dt,prevX,prevY)
+ }
  if(g.mode!=='fight')return;
  if(g.hero===1&&p.rest>.7&&p.guard<32)p.guard=Math.min(32,p.guard+dt*2);
  if(g.hero===6&&p.moving)p.cd=p.cd.map(x=>Math.max(0,x-.3*dt));
@@ -3765,6 +3768,206 @@ function resetCore(g){let n=refundValue(g);if(!n)return false;g.refunds++;g.spen
 </script>
 <script>
 'use strict';
+// Foot contacts are stored in world coordinates. Only the airborne leg is
+// allowed to chase the next landing site, even when the torso aims backwards.
+const Stride=(()=>{
+ const stride=[44,0,42,46,41,0,0,0];
+ const rest=[[20,17],null,[20,16],[20,18],[19,15]];
+ const ease=u=>u*u*(3-2*u), mix=(a,b,u)=>a+(b-a)*u;
+ const active=id=>!!stride[id];
+ function stand(p,id,x,y){
+  const dir=p.face||1;
+  return {id,dir,feet:rest[id].map((span,i)=>({x:x+(i?1:-1)*span*dir,y:y+(i?-2:0),a:0,z:0})),
+    u:0,air:-1,steps:0,roll:0,sway:0,drop:0,compression:0,px:x,py:y,at:0}
+ }
+ function move(g,dt,x,y){
+  const p=g.p,id=g.hero,dx=p.x-x,dy=p.y-y,ds=Math.hypot(dx,dy);
+  let w=p.walk;
+  if(!w||w.id!==id||Math.hypot(w.px-x,w.py-y)>9)w=p.walk=stand(p,id,x,y);
+  w.px=p.x;w.py=p.y;
+  const feet=w.feet,running=ds>dt*2.3;
+  const ax=running?dx/ds:w.ax||0,ay=running?dy/ds:w.ay||0;
+  w.compression*=Math.exp(-dt*23);
+  const ratio=Math.min(1,ds/dt/frames[id].speed);
+  if(p.dash>0){
+   if(!w.leap){
+    w.front=(feet[0].x-feet[1].x)*ax+(feet[0].y-feet[1].y)*ay>0?0:1;
+    w.leap=true;w.air=-1;w.u=0;w.next=undefined;w.stopping=false;w.replant=false
+   }
+   if(Math.abs(ax)>.24)w.dir=Math.sign(ax);
+   for(const [i,f] of feet.entries()){
+    const front=i===w.front,q=1-Math.exp(-dt*22);
+    f.x=p.x+mix(f.x-x,(front?15:-18)*w.dir,q);
+    f.y=p.y+mix(f.y-y,front?-2:0,q);
+    f.z=mix(f.z,(front?3:9)*Math.min(1,p.dash/.071),q);
+    f.a=mix(f.a,front?-.13:.36,q)
+   }
+   w.drop=1.4;w.roll=.095;return
+  }
+  if(w.leap){
+   w.leap=false;w.compression=2.6;
+   for(const f of feet){f.z=f.a=0}
+  }
+  const chosenSpan=stride[id]*(1-.49*ay*ay);
+  const targetSpan=chosenSpan*Math.min(1,Math.max(.24,Math.pow(ratio,.58)));
+  if(running){
+   if(Math.abs(ax)>.34&&Math.abs(dx)>dt*32)w.dir=Math.sign(ax);
+   if(w.air<0){
+    const projection=feet.map(f=>(f.x-x)*ax+(f.y-y)*ay);
+    // After a turn, lift whichever boot is behind. After a straight
+    // footfall the next leg is always the previous support.
+    w.air=w.next!==undefined&&ax*(w.ax||0)+ay*(w.ay||0)>.12?w.next:
+       projection[0]<projection[1]?0:1;
+    const foot=feet[w.air];
+    w.startX=foot.x;w.startY=foot.y;w.u=0;w.stopping=false;
+    w.span=ratio>.24?chosenSpan:targetSpan;w.height=1;w.started=0;
+   }
+   // If the player reverses right after toe-off, the raised boot is
+   // already in front. Set it down and transfer the load to it.
+   const lifted=feet[w.air];
+   if(w.u>0&&w.u<.44&&!w.replant&&(feet[1-w.air].x-p.x)*ax+(feet[1-w.air].y-p.y)*ay < -9&&
+      (lifted.x-p.x)*ax+(lifted.y-p.y)*ay>7){
+    w.replant=true;w.u=1-w.u
+   }
+   w.ax=ax;w.ay=ay;
+  }
+  if(w.air>=0){
+   const j=w.air,foot=feet[j],support=feet[1-j];
+   w.started=(w.started||0)+dt;
+   if(running){
+    w.span=mix(w.span,targetSpan,1-Math.exp(-dt*10));
+    w.height=mix(w.height||1,.40+.60*ratio,1-Math.exp(-dt*14))
+   }
+   const travel=running?Math.max(dt*1.1,ds/w.span):dt*6.3;
+   if(!running&&!w.stopping){
+    w.stopping=true;
+    const side=support.x>p.x?-1:1;
+    w.stopX=p.x+side*(Math.abs(support.x-p.x)<7?15:11);
+    w.stopY=p.y+(j?-2:0);
+    if(w.u>.65){w.stopX=foot.x;w.stopY=foot.y}
+   }
+   if(running)w.stopping=false;
+   const reach=Math.hypot((support.x-p.x)/31,(support.y-p.y)/21);
+   const correction=running?Math.max(0,Math.min(1,(reach-.78)*3)):0;
+   const delta=w.replant?dt*10:Math.min(dt*10.4,travel+(1-w.u)*correction*dt*15);
+   w.u=Math.min(1,w.u+delta);
+   if(w.u>.998)w.u=1;
+   const u=w.u,s=ease(u),dist=w.span*(1.46-u);
+   const goalX=w.stopping?w.stopX:p.x+ax*dist+(j?1:-1)*Math.abs(ay)*13.7*w.dir;
+   const goalY=w.stopping?w.stopY:p.y+ay*dist+(j?-2:0);
+   const bend=Math.sin(u*Math.PI);
+   // Heel first leaves the ground, followed by the toe. The boot stays
+   // level through the entire support interval, including the braking step.
+   const x1=w.replant?foot.x:mix(w.startX,goalX,s)-ax*1.7*bend;
+   const y1=w.replant?foot.y:mix(w.startY,goalY,s);
+   const distance=Math.hypot(x1-foot.x,y1-foot.y),cap=dt*frames[id].speed*4.5;
+   const k=distance>cap?cap/distance:1;
+   foot.x=mix(foot.x,x1,k);foot.y=mix(foot.y,y1,k);
+   foot.z=Math.max(0,foot.z-270*dt,k<1?Math.max(.4,Math.min(3,distance*.14)):0,w.height*(id===3?11.2:id===4?8.5:9.8)*bend*(1.04+.23*Math.cos(Math.PI*u))*(1-.58*ay*ay));
+   foot.a=bend*(.13+.41*Math.cos(u*Math.PI))*(.56+.44*Math.abs(ax));
+   if(u>=1&&k>=1&&foot.z<.2){
+    foot.z=foot.a=0;w.steps++;w.next=1-j;w.replant=false;
+    w.air=-1;w.u=0;w.compression=id===4?1.85:1.4
+   }
+  }
+  const u=w.air<0?0:w.u,side=w.air===0?1:-1;
+  const blend=1-Math.exp(-dt*21);
+  w.sway+=((w.air<0?0:side*Math.sin(Math.PI*u)*1.22)-w.sway)*blend;
+  w.drop+=((p.tilt*(.6-1.95*Math.sin(Math.PI*u))+w.compression)-w.drop)*blend;
+  w.roll+=(p.tilt*(.034+.023*Math.cos(Math.PI*2*u))-w.roll)*blend;
+  p.foot=(w.steps+u)*Math.PI
+ }
+ return {active,move}
+})();
+
+</script><script>
+'use strict';
+// Coordinates on the armour sheet. Each row defines a hip, a knee bearing,
+// an ankle pin, the sole, and three overlapping armour plates.
+const LegRig=(()=>{
+ const scale=.281*1020/1536;
+ const artData={
+  0:[
+   [[155,287,112,353,95,438,483],[86,290,110,267,157,278,183,295,164,351,142,377,89,381,62,365,72,316],[57,330,92,315,122,329,163,350,138,414,121,449,65,453,30,447,37,399],[18,485,19,448,48,411,84,389,119,389,139,405,160,483]],
+   [[275,307,293,365,304,429,474],[239,345,291,326,300,299,326,295,347,321,345,370,328,387,248,391,234,373],[237,353,278,337,336,344,351,380,365,416,337,446,248,444,260,394,235,384],[231,479,232,451,253,420,292,420,322,391,350,388,390,429,423,476]]
+  ],
+  2:[
+   [[1168,291,1141,365,1126,439,481],[1100,332,1136,305,1140,285,1198,301,1187,365,1167,396,1090,388,1073,376],[1083,355,1125,330,1186,351,1171,401,1151,451,1081,455,1061,438,1070,394],[1048,484,1053,437,1079,424,1107,399,1147,403,1178,475]],
+   [[1292,303,1318,365,1323,430,475],[1252,287,1326,279,1358,332,1357,379,1338,401,1278,396,1256,361],[1253,357,1298,336,1347,345,1369,400,1386,429,1343,452,1262,448,1237,396],[1230,479,1240,447,1279,418,1301,427,1358,403,1382,412,1434,478]]
+  ],
+  3:[
+   [[211,798,164,881,145,966,1009],[125,849,187,815,202,794,247,798,213,883,187,911,114,902],[111,868,161,841,215,860,179,922,187,975,97,993,77,976,80,947],[83,967,109,935,160,935,191,983,197,1015,87,1015]],
+   [[282,795,331,871,340,957,997],[266,787,327,780,365,825,380,883,355,897,292,895,276,868,288,836],[285,863,311,838,361,834,390,883,380,937,403,965,329,981,294,967,318,914],[267,1004,282,960,306,933,362,938,390,956,436,996,431,1007]]
+  ],
+  4:[
+   [[699,810,649,894,649,966,1000],[608,855,664,804,723,796,741,826,701,894,677,913,609,900,568,885],[579,865,625,832,706,857,703,923,687,957,678,978,589,980,585,947,605,921,568,901],[561,1008,563,977,597,934,635,924,682,936,712,996,707,1012]],
+   [[820,805,848,875,846,947,991],[790,786,860,789,891,806,896,868,865,902,787,895,771,861,806,842],[774,849,821,834,886,840,911,923,900,948,810,967,775,931,792,906,762,891],[770,995,771,959,802,924,865,921,897,928,934,953,971,994,968,1003]]
+  ]
+ };
+ const legs={};
+ function prepare(im){
+  const k=im.width/1536;
+  function patch(poly){
+   const xs=poly.filter((v,i)=>i%2===0),ys=poly.filter((v,i)=>i%2);
+   const x=Math.min(...xs),y=Math.min(...ys),X=Math.max(...xs),Y=Math.max(...ys);
+   return {img:cut(im,[x,y,X,Y].map(v=>Math.round(v*k)),poly.map(v=>Math.round(v*k))),x,y,w:X-x,h:Y-y}
+  }
+  for(const [id,pair] of Object.entries(artData))legs[id]=pair.map(([pins,a,b,d],i)=>{
+   const [hx,hy,kx,ky,ax,ay,y]=pins;
+   return {hx,hy,kx,ky,ax,ay,y,upper:patch(a),shin:patch(b),boot:patch(d),
+    upperLen:Math.hypot(kx-hx,ky-hy),lowerLen:Math.hypot(ax-kx,ay-ky),
+    a0:Math.atan2(ky-hy,kx-hx),a1:Math.atan2(ay-ky,ax-kx)}
+  })
+ }
+ function segment(c,im,x,y,ox,oy,a,len,baseLen,reference){
+  c.save();c.translate(x,y);c.rotate(a);c.scale(len/baseLen,scale);c.rotate(-reference);
+  c.drawImage(im.img,im.x-ox,im.y-oy,im.w,im.h);c.restore()
+ }
+ function bearing(c,x,y,r){
+  c.fillStyle='#100f16';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+  c.fillStyle='#484553';c.beginPath();c.arc(x,y-.45,r*.65,0,Math.PI*2);c.fill()
+ }
+ function draw(c,id,p,mag=1){
+  const w=p.walk;if(!w||!legs[id])return;
+  const dir=w.dir;
+  c.save();c.scale(dir,1);
+  const mass=[35,0,34,38,35][id];
+  const y=-mass+w.drop;
+  c.fillStyle=['#282d40','','#443121','#2d1728','#35352a'][id];
+  c.beginPath();c.ellipse(0,y+1,12,6,0,0,Math.PI*2);c.fill();
+  // The far leg always stays behind the near one. Neither changes its
+  // world contact when the upper gun traverses past the centre line.
+  for(const j of [1,0]){
+   const f=w.feet[j],r=legs[id][j];
+   const floor=(f.y-p.y)/mag,tx=(f.x-p.x)*dir/mag,ty=floor-f.z;
+   const hx=(j?6.2:-6.2)+w.sway,hy=y+(j?-1:0);
+   const length=(r.y-r.ay)*scale;
+   const ax=tx+length*Math.sin(f.a),ay=ty-length*Math.cos(f.a);
+   const dx=ax-hx,dy=ay-hy,d=Math.max(.001,Math.hypot(dx,dy));
+   // Solve the knee toward travel in the sagittal plane. A small limit
+   // on knee projection allows for foreshortening when walking up-screen.
+   const m=Math.max(.5*d,(id===3?17.4:15.5)-Math.max(0,-floor)*.30);
+   const bend=Math.min(12.4,Math.sqrt(Math.max(.65,m*m-.25*d*d)));
+   const kx=hx+dx*.5+dy/d*bend,ky=hy+dy*.5-dx/d*bend;
+   c.save();c.fillStyle='rgba(4,10,16,'+(.36/(1+.16*f.z))+')';
+   c.beginPath();c.ellipse(tx+1,floor,11.8-f.z*.18,2.35,0,0,Math.PI*2);c.fill();
+   const a=Math.atan2(ky-hy,kx-hx),b=Math.atan2(ay-ky,ax-kx);
+   c.lineCap='round';c.lineWidth=8.3;c.strokeStyle='#201e28';
+   c.beginPath();c.moveTo(hx,hy);c.lineTo(kx,ky);c.lineTo(ax,ay);c.stroke();
+   bearing(c,hx,hy,5.8);bearing(c,kx,ky,6.1);bearing(c,ax,ay,5);
+   segment(c,r.upper,hx,hy,r.hx,r.hy,a,Math.hypot(kx-hx,ky-hy),r.upperLen,r.a0);
+   segment(c,r.shin,kx,ky,r.kx,r.ky,b,Math.hypot(ax-kx,ay-ky),r.lowerLen,r.a1);
+   c.translate(tx,ty);c.rotate(f.a);c.scale(scale,scale);
+   const boot=r.boot;c.drawImage(boot.img,boot.x-r.ax,boot.y-r.y,boot.w,boot.h);
+   c.restore()
+  }
+  c.restore()
+ }
+ return {prepare,draw}
+})();
+
+</script><script>
+'use strict';
 // RX-04. All joints and masks are measured in the original 1536 px sheet.
 // The wrist and the weapon stay on a single layer. The edge trail and any
 // ranged shot use the very same forward kinematics as the painted blade.
@@ -3864,12 +4067,12 @@ const Nightblade=(()=>{
   const flex=charge*(1-settle),lead=flex*(slash*2-1),reverse=s?.rev?-1:1;
   const aim=s?atan2(sin(s.angle),abs(cos(s.angle))):0;
   const drag=L*cos(F)*(1-flex);
-  const lean=.039*L+.137*lead-.015*sin(t*2);
+  const lean=(p.walk?p.walk.roll*p.walk.dir*(s?.face||p.face||1):.039*L)+.137*lead-.015*sin(t*2);
   const elbowPitch=-.08*drag+(.38*flex-1.13*slash*flex);
   const gauntlet=-.076*drag-.38*flex-.76*flex*slash-.25*flex*reverse;
   const snap=.32*sin(PI*slash)*flex;
   const edge=.024*drag+.019*sin(t*2.7)+reverse*lead*.89+flex*(.095+.36*aim)+snap;
-  const x=-1.5*L+lead*20,y=sin(2.45*t)*2-(1-cos(phase))*L*4.5+flex*9;
+  const x=-1.5*L+lead*20,y=sin(2.45*t)*2+(p.walk?p.walk.drop/scale:-(1-cos(phase))*L*4.5)+flex*9;
   const hx=shoulder[0]+(elbow[0]-shoulder[0])*cos(elbowPitch)-(elbow[1]-shoulder[1])*sin(elbowPitch);
   const hy=shoulder[1]+(elbow[0]-shoulder[0])*sin(elbowPitch)+(elbow[1]-shoulder[1])*cos(elbowPitch);
   const fx=hx+(fist[0]-elbow[0])*cos(gauntlet)-(fist[1]-elbow[1])*sin(gauntlet);
@@ -3923,7 +4126,7 @@ const Nightblade=(()=>{
   function joint(layer,x,y,a,ox=x,oy=y){
    c.save();c.translate(x,y);c.rotate(a);c.translate(-ox,-oy);c.drawImage(layer,0,500);c.restore()
   }
-  for(let i=0;i<2;i++){
+  if(!p.walk)for(let i=0;i<2;i++){
    const F=(p.foot||0)+i*PI,L=p.tilt||0,d=sin(F)*L;
    const load=1-L*.67,plant=load*v.flex*(i?.038:-.112),transfer=load*v.lead;
    joint(i?l.leg:l.backLeg,hip[0]+d*27+transfer*8,hip[1]-max(0,-cos(F))*L*35+v.flex*(i?4:11),-d*.11+plant,...hip)
@@ -3971,7 +4174,7 @@ function buildRig(){
  tank(1,art.treads,[2,163,615,489],[627,175,1253,449],-23,-47,101,86);
  tank(6,art.armor,[2,229,645,538],[670,231,1253,474],-22,-39,96,78);
  tank(7,art.armor,[2,813,638,1130],[640,811,1253,1035],-24,-41,108,98);
- Nightblade.prepare(im,rigs[3]);
+ Nightblade.prepare(im,rigs[3]);LegRig.prepare(im);
 }
 function tile(c,name,i,n,rows,x,y,w,h=w,gap=1){
  const im=art[name],sw=im.width/n,sh=im.height/rows;
@@ -4094,8 +4297,9 @@ function pilotPose(id,p,t,show=false){
   x.tilt=clamp(elevation-x.pitch*x.dir,-1.24,.93);
   x.nose=r.joint;
  }else{
-  x.sway=p.tilt*.043-recoil*.028;
-  x.up=5+sin(t*2.45)*2.25-(1-cos(2*p.foot))*p.tilt*4.9;
+  const walk=!show&&p.walk;
+  x.sway=walk?walk.roll*walk.dir*face-recoil*.028:p.tilt*.043-recoil*.028;
+  x.up=walk?2.8+(walk.drop/.281)+sin(t*2.45)*1.65*(1-p.tilt):5+sin(t*2.45)*2.25-(1-cos(2*p.foot))*p.tilt*4.9;
   x.arm=clamp(elevation,-1.12,1.03)*(id===4?.08:.88)+cos(p.foot)*p.tilt*.032+sin(t*2.7)*.02;
  }
  return x
@@ -4196,7 +4400,7 @@ function tankTrail(c,g){
  }
  c.restore()
 }
-function drawPilot(c,id,p,t,g=null,show=false){
+function drawPilot(c,id,p,t,g=null,show=false,mag=1){
  const q=frames[id],r=rigs[id],col=q.color,F=p.foot,L=p.tilt,z=pilotPose(id,p,t,show),{face,lift}=z;
  const kick=id===3?Math.min(1,(p.fire||0)*6.66):z.recoil;
  c.save();c.translate(p.x,p.y);
@@ -4211,6 +4415,8 @@ function drawPilot(c,id,p,t,g=null,show=false){
   if(p.guard>0){c.strokeStyle='#80e7ffbb';c.lineWidth=1.6;c.beginPath();c.arc(0,-30,58,t,4.8+t);c.stroke();glow(c,0,-27,53,'#398cdf',.23)}
   if(g.over){glow(c,0,-36,88,'#ff6109',.67);for(let j=0;j<10;j++)flare(c,15,sin(17*j)*39,-((t*90+j*17)%95),9,j,.7)}
  }
+ const grounded=!show&&p.walk&&Stride.active(id);
+ if(grounded)LegRig.draw(c,id,p,mag);
  c.save();c.translate(0,lift);c.scale(face,1);
  if(q.tank)drawTank(c,id,p,z);
  else if(id===3)Nightblade.draw(c,r,p,t,g,show,kick);
@@ -4218,9 +4424,9 @@ function drawPilot(c,id,p,t,g=null,show=false){
   const {x,y,box:[l,u,X,Y],pivot:[ax,ay]}=r;
   c.save();c.scale(.281,.281);c.translate(-x,-y);
   const paint=im=>c.drawImage(im,l,u,X-l,Y-u);
-  c.save();c.beginPath();c.ellipse(x,y-123,59,65,0,0,TAU);c.clip();
+  c.save();c.beginPath();c.ellipse(x,y-(grounded?151:123),59,grounded?42:65,0,0,TAU);c.clip();
   c.drawImage(r.under,l+13,u+10,X-l-26,Y-u-23);c.restore();
-  for(let j=0;j<2;j++){
+  if(!grounded)for(let j=0;j<2;j++){
    let phase=F+j*Math.PI,swing=sin(phase)*L;
    c.save();c.translate(x,y-125);c.translate(swing*19,-Math.max(0,-cos(phase))*L*25);c.rotate(-swing*.124);
    c.translate(-x,125-y);paint(j?r.right:r.left);c.restore()
@@ -4309,7 +4515,7 @@ function renderBattle(c,g,w,h,time){
  for(const v of g.dead){const e=v.e,z=v.age/v.life;c.save();c.translate(e.x,e.y);c.rotate((e.x>p.x?1:-1)*z*.87);c.scale(1-z*.14,1-z*.33);c.translate(-e.x,-e.y);c.globalAlpha=1-z;Foes.draw(c,g,e,time,true);c.restore()}
  for(const e of g.enemies)if(e.hp>0&&Math.abs(e.x-cx)<sw*.5+160&&Math.abs(e.y-cy)<sh*.5+180)Foes.draw(c,g,e,time);
  g.pilotZoom=scale<.52?clamp(.48/scale,1,1.28):1;
- if(scale<.52){c.save();c.translate(p.x,p.y);const magnify=clamp(.48/scale,1,1.28);c.scale(magnify,magnify);c.translate(-p.x,-p.y);drawPilot(c,g.hero,p,g.time,g);c.restore()}else drawPilot(c,g.hero,p,g.time,g);
+ if(scale<.52){c.save();c.translate(p.x,p.y);const magnify=clamp(.48/scale,1,1.28);c.scale(magnify,magnify);c.translate(-p.x,-p.y);drawPilot(c,g.hero,p,g.time,g,false,magnify);c.restore()}else drawPilot(c,g.hero,p,g.time,g);
  if(g.mode==='fight')Arms.draw(c,g,time);
  sparks(c,g,time);Field.over(c,f,time);
  if(g.mode==='fight')Foes.over(c,g,time);
@@ -4697,7 +4903,7 @@ const forgeAudio=(()=>{
   }
   const id=g.hero,f=frames[id],tank=f.tank,hover=id===5;
   const speed=min(1.25,max(.1,(tank?p.trackSpeed:Math.hypot(p.vx||0,p.vy||0))/f.speed||.1));
-  const beat=tank?Math.floor((p.belt||0)/14):Math.floor(p.foot/PI+.06);
+  const beat=tank?Math.floor((p.belt||0)/14):(p.walk?.steps??Math.floor(p.foot/PI+.06));
   const base=hover?138:id===7?39:id===6?55:46;
   if(!driveRig){
    const master=gain(0,fxGate),sources=[];
@@ -4713,7 +4919,7 @@ const forgeAudio=(()=>{
     const fl=filter('bandpass',hover?920:188,.81,gain(hover?.075:.135,master));
     air.connect(fl);air.start();sources.push(air);wind=fl.frequency
    }
-   driveRig={master,sources,p,beat:tank?beat:beat-1,rev,gear,wind,at:-1,braking:0,contact:-1}
+   driveRig={master,sources,p,beat:tank||p.walk?beat:beat-1,rev,gear,wind,at:-1,braking:0,contact:-1}
   }
   const d=driveRig,t=now+.004;
   if(d.braking){d.braking=0;d.at=-1}
@@ -5127,7 +5333,9 @@ function home(){
  btn('new','选择机体 <small>开始新的远征</small>',resume?'sub':'primary')+
  '<div>'+btn('manual','战术档案')+btn('logs','战绩')+btn('pref','设置')+'</div></nav></div><div class="plate">八台机体　 /　 三十层远征</div></section>')
 }
+let trialRig=null;
 function garage(){
+ trialRig=null;
  const q=frames[pilot];
  modal('garage','<section class="shell bay">'+titlebar('机体整备','HANGAR　/　'+pad(pilot+1)+'　—　08','home')+
  '<div class="showroom"><div class="stand"><canvas id="rig"></canvas><span>'+q.code+'</span></div><article style="--ac:'+q.color+'"><div class="eyebrow">'+q.role+'　 /　'+codename(q.school)+'</div><h2>'+q.name+'</h2><div class="metrics"><div>耐久 <b>'+q.hp+'</b></div><div>机动 <b>'+q.speed+'</b></div></div><strong>'+q.trait+'</strong><p>'+q.desc+'</p>'+btn('draft','装配初始武器　›','primary')+'</article></div>'+
@@ -5136,7 +5344,21 @@ function garage(){
 }
 function paintRig(t){
  const c=$('rig').getContext('2d');c.clearRect(0,0,830,630);c.save();c.scale(5.6,5.6);
- c.imageSmoothingQuality='high';drawPilot(c,pilot,{x:69,y:99,foot:t*4,tilt:0,fire:Math.max(0,.15-t%4)},t,null,true);c.restore()
+ c.imageSmoothingQuality='high';
+ if(Stride.active(pilot)&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  if(!trialRig||trialRig.hero!==pilot)trialRig={hero:pilot,boon:-1,last:t,p:{x:0,y:0,face:1,foot:0,tilt:1,fire:0}};
+  const d=trialRig,p=d.p,dt=Math.min(.06,Math.max(0,t-d.last))*.59;
+  d.last=t;
+  const count=Math.max(1,Math.ceil(dt*90)),step=dt/count;
+  if(step>0)for(let i=0;i<count;i++){
+   const x=p.x;p.x+=frames[pilot].speed*step;Stride.move(d,step,x,0)
+  }
+  c.translate(69,96);
+  c.fillStyle='#a6eeff63';
+  for(let x=-(p.x%12)-48;x<54;x+=12)c.fillRect(x,6,1.8,.55);
+  c.translate(-p.x,0);drawPilot(c,pilot,p,t,d);
+ }else drawPilot(c,pilot,{x:69,y:99,foot:t*4,tilt:0,fire:Math.max(0,.15-t%4)},t,null,true);
+ c.restore()
 }
 const badge=(id,l=1)=>{const s=info(id);return '<div class="badges"><span style="color:'+hues[s.school]+'">'+codename(s.school)+'</span><span style="color:'+tints[s.q]+'">'+tiers[s.q]+'　Lv.'+l+'</span></div>'};
 function triptych(kind,title,sub,body,foot,back){
@@ -5180,7 +5402,7 @@ function pauseGame(){
  briefing(frames[g.hero].name+'　/　'+pad(g.floor)+' 层','<div class="armory"><canvas id="inspector" width="410" height="302"></canvas>'+quickInfo(g)+'</div>'+
  '<p>'+frames[g.hero].desc+'</p><h3>已装配</h3><div class="items">'+g.gear.map((v,i)=>v?itemView(v.id,v.l):'').join('')+
  g.mods.map(n=>n!=null?itemView(200+n):'').join('')+(g.boon>=0?itemView(300+g.boon,g.blvl):'')+'</div><p>已激活回路　'+(combos.filter((_,i)=>g.pairs[i]).map(a=>a[2]).join('、')||'无')+'</p>'+(!saving?'<p>浏览器存储不可用，本局无法保存。</p>':''),'play',btn('home','保存并离开','back')+btn('manual','档案','back')+btn('pref','设置','back')+btn('play','继续','primary'),'pause');
- const c=$('inspector').getContext('2d');c.scale(2.55,2.55);drawPilot(c,g.hero,{...g.p,x:79,y:106,fire:0,tilt:0,dash:0,flinch:0,aim:0,face:1,bore:null,sword:null,trackSpeed:0,roll:0,pitch:0,spring:0},.12,{...g,partBarrel:0,over:0,partAngle:0})
+ const c=$('inspector').getContext('2d');c.scale(2.55,2.55);drawPilot(c,g.hero,{...g.p,walk:null,x:79,y:106,fire:0,tilt:0,dash:0,flinch:0,aim:0,face:1,bore:null,sword:null,trackSpeed:0,roll:0,pitch:0,spring:0},.12,{...g,partBarrel:0,over:0,partAngle:0})
 }
 function endGame(){
  const g=game,won=g.mode==='won';if(won)profile.wins++;stats(g);

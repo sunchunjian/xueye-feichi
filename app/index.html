@@ -86,14 +86,14 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 .expedition .arrow{color:#ffdd8c}.expedition .info{min-width:0}
 @media(max-width:430px),(max-height:440px){.expedition .art{width:54px;height:54px}}
 @media(min-width:610px) and (max-width:750px){.expedition .art{width:44px;height:44px}.expedition.game{gap:8px;padding:10px}.expedition .name{font-size:15px}}
-</style></head><body><main>
+#partyCard{background:linear-gradient(115deg,#4c2f3a,#35263d 70%,#50343b);border-color:#ffbe7fb0}#partyCard .name{color:#ffe0a1}#partyCard .desc{color:#f0dad7}#partyCard .badge{background:#6a4036;color:#fff1b6;border-color:#ffcd7e88}</style></head><body><main>
 <header class="brand"><div class="emblem">✦ 🌿 ✦</div><h1>雾夜花园</h1><div class="sub">独立游戏中心 · GAME COLLECTION</div></header>
 <h2>选择一款游戏</h2><section class="games">
 <a class="game expedition" href="../games/starvault/" id="starvaultCard"><img class="art" width="70" height="70" alt="" src="../games/starvault/apple-touch-icon.png"><div class="info"><div class="name">星痕地牢 · 三十层远征</div><div class="desc">内含机甲模式「钢铁回响」。搭配技能，闯过三十层。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/prism/" id="prismCard"><img class="art" width="70" height="70" alt="" src="../games/prism/apple-touch-icon.png"><div class="info"><div class="name">折光遗迹 · 星石远征</div><div class="desc">借镜面连弹破阵，配对符文，挑战六座遗迹。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game" href="../games/wuyehuayuan/"><div class="art">🌙</div><div class="info"><div class="name">雾夜花园 · 十五关远征</div><div class="desc">植物卡牌、战术搭配与首领挑战。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game" href="../games/wuyehuayuan-wuling/"><div class="art">🪷</div><div class="info"><div class="name">雾夜花园 · 完整版</div><div class="desc">完整内容，完整体验。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
-<a class="game" href="../"><div class="art">🍜</div><div class="info"><div class="name">大胃王 · 暴风吸入</div><div class="desc">快速反应，挑战你的进食纪录。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
+<a class="game expedition" href="../games/party/" id="partyCard"><img class="art" width="70" height="70" alt="" src="../games/party/apple-touch-icon.png"><div class="info"><div class="name">全家欢乐派对</div><div class="desc">大胃王、爸爸的街机等 40 个小游戏，自由选关，分关排名。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 
 <a class="game" id="sfCard" href="../games/steamfist/"><img class="art" alt="" width="62" height="62" src="../games/steamfist/apple-touch-icon.png"><div class="info"><div class="name">蒸汽铁拳 · 第十三声钟</div><div class="desc">五位英雄，三章故事，挑战三十层星轨塔。</div><span class="badge" id="sfBadge">立即游玩</span></div><span class="arrow">›</span></a>
 </section>
@@ -163,9 +163,9 @@ const allBtn=byId('offlineBtn'),singleBtn=byId('sfOnly'),notice=byId('offlineSta
 const gameOffline=steamFistOffline('../games/steamfist/')
 const rootURL=new URL('../',document.baseURI),appURL=new URL('./',document.baseURI)
 let busy=false,frame=null,epoch=0
-const otherFiles=[...offlineFiles.filter(p=>p!=='../'),'../part-01.bin','../part-02.bin']
+const otherFiles=offlineFiles.filter(p=>!['../','../index.html'].includes(p))
 
-const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10]];
+const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10],['party','全家欢乐派对',7]];
 async function installed(g){
  const base=new URL('../games/'+g[0]+'/',document.baseURI);
  const reg=await navigator.serviceWorker.getRegistration(base.href);
@@ -178,7 +178,7 @@ async function markNew(){
  if(!navigator.serviceWorker||!window.caches)return false;
  const rs=await Promise.all(outings.map(installed));
  const setStatus=(key,ok)=>{byId(key+'Card').querySelector('.badge').textContent=ok?'可离线':'立即游玩'};
- setStatus('starvault',rs[0]&&rs[1]);setStatus('prism',rs[2]);
+ setStatus('starvault',rs[0]&&rs[1]);setStatus('prism',rs[2]);setStatus('party',rs[3]);
  return rs.every(Boolean)
 }
 async function saveNew(cache){
@@ -199,7 +199,7 @@ async function saveNew(cache){
   const icon=new URL('apple-touch-icon.png',base);
   const r=await fetch(icon);if(r.ok)await cache.put(icon.href,r);
  }
- if(!await markNew())throw Error('两款远征游戏还未下载完整。')
+ if(!await markNew())throw Error('部分游戏尚未下载完整，请重试。')
 }
 let sourceCard=null;
 for(const a of document.querySelectorAll('a.expedition')){
@@ -219,7 +219,7 @@ async function allStored(){
  if(!await markNew())return false;
  const cache=await caches.open('mist-garden-offline-v3')
  const saved=new Set((await cache.keys()).map(k=>k.url))
- return [...otherFiles,'../','../games/wuyehuayuan/','../games/wuyehuayuan-wuling/','./'].every(f=>saved.has(new URL(f,document.baseURI).href))
+ return [...otherFiles,'../games/wuyehuayuan/','../games/wuyehuayuan-wuling/','./'].every(f=>saved.has(new URL(f,document.baseURI).href))
 }
 const rootReady=(async()=>{
  if(!('serviceWorker' in navigator)||!('caches' in window))return false
@@ -261,7 +261,7 @@ async function cacheHub(){
  // The old center uses cache-first for non-navigation requests. A release-specific URL avoids stale HTML.
  const home=new URL('index.html',appURL)
  let res
- try{res=await fetch(home.href+'?collection=expeditions6-mech-2',{cache:'reload'})}catch{}
+ try{res=await fetch(home.href+'?collection=party-8f5032e95bd9',{cache:'reload'})}catch{}
  if(!res?.ok)res=await cache.match(appURL.href)
  if(!res?.ok||!(await res.clone().text()).includes('id="prismCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
  await cache.put(appURL.href,res.clone())
@@ -272,7 +272,7 @@ async function saveOthers(cache){
  const files=otherFiles
  let done=0
  for(const path of files){
-  notice.textContent='两款远征与蒸汽铁拳已就绪，正在准备其余三款游戏 '+(done+1)+' / '+files.length
+  notice.textContent='正在准备雾夜花园离线资源 '+(done+1)+' / '+files.length
   const url=new URL(path,document.baseURI)
   const res=await fetch(url,{cache:'reload'})
   if(!res.ok)throw Error('旧游戏资源 '+path.split('/').pop()+' 未能下载，请稍后重试。')

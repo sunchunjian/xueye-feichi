@@ -1,0 +1,25 @@
+{
+  "name": "单词魔法对决",
+  "short_name": "单词对决",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#183885",
+  "background_color": "#133079",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "lang": "zh-CN",
+  "description": "双人同屏英语魔法对战，支持各选题库、长句填空与独立错题本。"
+}

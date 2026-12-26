@@ -86,9 +86,10 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 .expedition .arrow{color:#ffdd8c}.expedition .info{min-width:0}
 @media(max-width:430px),(max-height:440px){.expedition .art{width:54px;height:54px}}
 @media(min-width:610px) and (max-width:750px){.expedition .art{width:44px;height:44px}.expedition.game{gap:8px;padding:10px}.expedition .name{font-size:15px}}
-#partyCard{background:linear-gradient(115deg,#4c2f3a,#35263d 70%,#50343b);border-color:#ffbe7fb0}#partyCard .name{color:#ffe0a1}#partyCard .desc{color:#f0dad7}#partyCard .badge{background:#6a4036;color:#fff1b6;border-color:#ffcd7e88}#ironbreachCard{background:linear-gradient(110deg,#443122,#211f21 66%,#353239);border-color:#edb65f9a}#ironbreachCard .name{color:#ffe2a7}#ironbreachCard .desc{color:#ecddc8}#ironbreachCard .badge{color:#ffdb96;background:#53391d;border-color:#d39c5c94}</style></head><body><main>
+#partyCard{background:linear-gradient(115deg,#4c2f3a,#35263d 70%,#50343b);border-color:#ffbe7fb0}#partyCard .name{color:#ffe0a1}#partyCard .desc{color:#f0dad7}#partyCard .badge{background:#6a4036;color:#fff1b6;border-color:#ffcd7e88}#ironbreachCard{background:linear-gradient(110deg,#443122,#211f21 66%,#353239);border-color:#edb65f9a}#ironbreachCard .name{color:#ffe2a7}#ironbreachCard .desc{color:#ecddc8}#ironbreachCard .badge{color:#ffdb96;background:#53391d;border-color:#d39c5c94}#word-duelCard{background:linear-gradient(110deg,#173d7a,#23234e 62%,#632c46);border-color:#edc277ad}#word-duelCard .name{color:#ffe29f}#word-duelCard .desc{color:#e1edff}#word-duelCard .badge{color:#ffecb6;background:#403477;border-color:#d7b2ff77}</style></head><body><main>
 <header class="brand"><div class="emblem">✦ 🌿 ✦</div><h1>雾夜花园</h1><div class="sub">独立游戏中心 · GAME COLLECTION</div></header>
 <h2>选择一款游戏</h2><section class="games">
+<a class="game expedition" href="../games/word-duel/" id="word-duelCard"><img class="art" width="70" height="70" alt="" src="../games/word-duel/apple-touch-icon.png"><div class="info"><div class="name">单词魔法对决</div><div class="desc">双人同屏抢答，可各选年级，挑战新概念、长句填空和错题 PK。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/ironbreach/" id="ironbreachCard"><img class="art" width="70" height="70" alt="" src="../games/ironbreach/apple-touch-icon.png"><div class="info"><div class="name">钢铁裂阵</div><div class="desc">驾驶 30 辆坦克，突破四大战区，挑战无尽防线。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/starvault/" id="starvaultCard"><img class="art" width="70" height="70" alt="" src="../games/starvault/apple-touch-icon.png"><div class="info"><div class="name">星痕地牢 · 三十层远征</div><div class="desc">内含机甲模式「钢铁回响」。搭配技能，闯过三十层。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/prism/" id="prismCard"><img class="art" width="70" height="70" alt="" src="../games/prism/apple-touch-icon.png"><div class="info"><div class="name">折光遗迹 · 星石远征</div><div class="desc">借镜面连弹破阵，配对符文，挑战六座遗迹。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
@@ -99,7 +100,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 <a class="game" id="sfCard" href="../games/steamfist/"><img class="art" alt="" width="62" height="62" src="../games/steamfist/apple-touch-icon.png"><div class="info"><div class="name">蒸汽铁拳 · 第十三声钟</div><div class="desc">五位英雄，三章故事，挑战三十层星轨塔。</div><span class="badge" id="sfBadge">立即游玩</span></div><span class="arrow">›</span></a>
 </section>
 <aside class="install offline"><b>离线游玩</b><br>建议连接 Wi-Fi 下载。请保持页面打开，直到下载完成。
-<div class="downloads"><button id="sfOnly">单独下载蒸汽铁拳 · 约 32 MB</button><button id="offlineBtn">下载全部 7 款游戏</button></div>
+<div class="downloads"><button id="sfOnly">单独下载蒸汽铁拳 · 约 32 MB</button><button id="offlineBtn">下载全部 8 款游戏</button></div>
 <div id="offlineStatus" role="status">下载后请从同一个桌面图标进入游戏。</div></aside>
 <aside class="install guide"><b>安装到 iPhone 主屏幕</b><br>在 Safari 中点「分享」→「添加到主屏幕」，开启「作为网页 App 打开」。添加后，从桌面的游戏中心图标进入再下载。<button id="install" hidden>安装游戏中心</button></aside>
 <p class="note">进度保存在本机。清除网站数据可能导致存档和离线资源丢失。</p>
@@ -166,7 +167,7 @@ const rootURL=new URL('../',document.baseURI),appURL=new URL('./',document.baseU
 let busy=false,frame=null,epoch=0
 const otherFiles=offlineFiles.filter(p=>!['../','../index.html'].includes(p))
 
-const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10],['party','全家欢乐派对',7],['ironbreach','钢铁裂阵',15]];
+const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10],['party','全家欢乐派对',7],['ironbreach','钢铁裂阵',15],['word-duel','单词魔法对决',11]];
 async function installed(g){
  const base=new URL('../games/'+g[0]+'/',document.baseURI);
  const reg=await navigator.serviceWorker.getRegistration(base.href);
@@ -180,6 +181,7 @@ async function markNew(){
  const rs=await Promise.all(outings.map(installed));
  const setStatus=(key,ok)=>{byId(key+'Card').querySelector('.badge').textContent=ok?'可离线':'立即游玩'};
  setStatus('starvault',rs[0]&&rs[1]);setStatus('prism',rs[2]);setStatus('party',rs[3]);setStatus('ironbreach',rs[4]);
+ setStatus('word-duel',rs[5]);
  return rs.every(Boolean)
 }
 async function saveNew(cache){
@@ -250,8 +252,8 @@ async function refresh(){
   if(info.state==='ready'){
    const complete=await allStored()
    if(id!==epoch||busy)return
-   notice.textContent=complete?'7 款游戏已下载完成，可离线游玩。':'蒸汽铁拳已下载，可从游戏中心离线游玩。'
-   allBtn.textContent=complete?'检查全部 7 款游戏':'下载全部 7 款游戏'
+   notice.textContent=complete?'8 款游戏已下载完成，可离线游玩。':'蒸汽铁拳已下载，可从游戏中心离线游玩。'
+   allBtn.textContent=complete?'检查全部 8 款游戏':'下载全部 8 款游戏'
   }
   else if(info.done)notice.textContent='蒸汽铁拳已保留 '+info.done+' 项资源，可继续下载。'
  }catch{}
@@ -262,9 +264,9 @@ async function cacheHub(){
  // The old center uses cache-first for non-navigation requests. A release-specific URL avoids stale HTML.
  const home=new URL('index.html',appURL)
  let res
- try{res=await fetch(home.href+'?collection=ironbreach-1ac4df276e35',{cache:'reload'})}catch{}
+ try{res=await fetch(home.href+'?collection=word-duel-v1-20261226',{cache:'reload'})}catch{}
  if(!res?.ok)res=await cache.match(appURL.href)
- if(!res?.ok||!(await res.clone().text()).includes('id="prismCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
+ if(!res?.ok||!(await res.clone().text()).includes('id="word-duelCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
  await cache.put(appURL.href,res.clone())
  await cache.put(home.href,res)
  return cache
@@ -300,8 +302,8 @@ async function prepare(all){
   mark(info)
   if(all){
    await saveNew(cache);await saveOthers(cache)
-   allBtn.textContent='检查全部 7 款游戏'
-   notice.textContent='7 款游戏已下载完成，可离线游玩。'
+   allBtn.textContent='检查全部 8 款游戏'
+   notice.textContent='8 款游戏已下载完成，可离线游玩。'
   }else notice.textContent='蒸汽铁拳已下载完成，可离线游玩。'
  }catch(e){
   notice.textContent='下载未完成。'+e.message+' 已下载的文件会保留。'

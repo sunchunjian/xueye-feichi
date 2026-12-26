@@ -1,5 +1,5 @@
 'use strict';
-const build='v1-20261226',cachePrefix='collection-word-duel-',files=["index.html","style.css","words.js","spellfx.js","game.js","logo.webp","arena.webp","mages.webp","apple-touch-icon.png","icon-512.png","manifest.webmanifest"],name=cachePrefix+build;
+const build='v2-20261226',cachePrefix='collection-word-duel-',files=["index.html","style.css","words.js","spellfx.js","game.js","logo.webp","arena.webp","mages.webp","witch.webp","apple-touch-icon.png","icon-512.png","manifest.webmanifest"],name=cachePrefix+build;
 const base=self.registration.scope;
 const resolve=f=>new URL(f,base).href;
 const paths=new Set(files.map(resolve));
@@ -21,7 +21,13 @@ async function fill(){
 function saveAll(){if(!job)job=fill().finally(()=>job=null);return job}
 self.addEventListener('install',event=>event.waitUntil(saveAll().then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- for(const k of await caches.keys())if(k.startsWith(cachePrefix)&&k!==name)await caches.delete(k);
+ for(const k of await caches.keys()){
+  if(k.startsWith(cachePrefix)&&k!==name)await caches.delete(k);
+  if(k.startsWith('mist-garden-offline-')){
+   const hub=await caches.open(k);
+   for(const req of await hub.keys())if(req.url.startsWith(base))await hub.delete(req)
+  }
+ }
  await self.clients.claim()
 })()));
 self.addEventListener('message',evt=>{

@@ -3,7 +3,8 @@ const duelBrush = (() => {
   const {PI, sin, cos, min, max, pow} = Math, tau = PI * 2
   const palettes = [
     ['#2233ab','#0057f5','#00caff','#86faff','#eaffff'],
-    ['#ab1640','#ff3e17','#ff9400','#ffea51','#fffed9']
+    ['#ab1640','#ff3e17','#ff9400','#ffea51','#fffed9'],
+    ['#48237e','#248f3a','#4ae84d','#ccff66','#faffdf']
   ]
   const unit = v => min(1,max(0,v))
   const frac = v => v-Math.floor(v)

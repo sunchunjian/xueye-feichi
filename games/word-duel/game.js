@@ -71,6 +71,7 @@ const cardCount=()=>splitMatch()?2:1;
 const activeMode=()=>config?.mode??mode;
 const isGap=()=>activeMode()===3;
 const isReview=()=>config.sources.some(s=>s.owner!=null);
+const inQuest=()=>!!config?.solo&&page!=='home';
 const boardInfo=$$('.boardHead b');
 function startLabel(){
  $('lessonTitle').textContent=lesson?scopeLabel(lesson):'第一册 · 全册'
@@ -149,6 +150,7 @@ function tick(){
  if(frozen)return;
  now+=dt;
  if(page!=='fight')return;
+ if(inQuest()){questTick();return}
  const age=now-since;
  if(phase==='ready'&&age>=1580){question();fx('go')}
  else if(phase==='ask'){
@@ -172,10 +174,11 @@ function clearModal(){
  $('dialog').hidden=true;modal='';frozen=false;refreshClock();$('duel').inert=$('lobby').inert=false
 }
 function home(){
- clearModal();phase='idle';switchPage('home');$('floatText').hidden=true;fx('tap')
+ clearModal();phase='idle';switchPage('home');resetQuestUI();$('floatText').hidden=true;fx('tap')
 }
 function playable(s){return s.owner==null||s.items.some(w=>hasMiss(s.owner,w))}
 function start(opts={sources:[chosenSource()],mode}){
+ resetQuestUI();
  const selected=opts.sources.map(s=>{const current=loadSource(s);return {...current,items:allowed(current.items,opts.mode)}});
  if(selected.some(s=>!s.items.length)){
   popup('empty','暂无可练习的题目','<p class="center">这里的错题已掌握，或本范围没有对应的长句。可以回首页换一种答题方式。</p>',[['返回首页',home,'gold']],false);return
@@ -264,6 +267,7 @@ function record(i){
  const w=roundWords[i];errors.set(w,(errors.get(w)||0)|(1<<i));remember(i,w)
 }
 function answer(i,k){
+ if(inQuest()){if(i===0&&!config.form)questInput(k);return}
  if(frozen||page!=='fight'||phase!=='ask')return;
  tick();if(phase!=='ask'||lockUntil[i]>now||wrong[i].has(k))return;
  if(choices[i][k]===roundWords[i]){settle(i);return}
@@ -313,7 +317,9 @@ function popup(type,title,content,actions,canClose=true){
  $('body').querySelectorAll('button.read').forEach(b=>b.onclick=()=>speak(b.dataset.say));
 }
 $('dismiss').onclick=clearModal;
-$('guide').onclick=()=>popup('rules','对战玩法',
+$('guide').onclick=()=>popup('rules','游戏玩法',
+ '<p><b>单人闯关</b>　选五条路线中的一条，依次挑战 12 关。点击选项或按数字 1 到 4 答题。答对扣老巫婆 1 点血，答错或超时自己扣 1 点血。双方各 10 点血。过关时剩 9 点血以上得三星，剩 6 至 8 点得两星。进度存在本机。</p>'+
+ '<p><b>单词变形</b>　看句子和原形，用屏幕或实体键盘拼写，按提交或回车。变形错题在这条路线里单独重练，连续答对 3 次移除。其他单人错题进入 1P 错题本。</p>'+
  '<p><b>一起抢答</b>　每题 12 秒，长句填空 25 秒。先答对的法师直接命中，对手扣 1 点血。答错后 1.2 秒可以再选。</p>'+
  '<p><b>谁能获胜</b>　每人 10 点血，先耗尽的一方落败。最多 30 题，超时双方都不扣血。结算时剩余血量相同则平局。</p>'+
  '<p><b>各选题库</b>　可以分开选年级、新概念课段或各自的错题。看自己颜色的题目。左右同时出题，答题方式相同。</p>'+
@@ -325,6 +331,7 @@ $('guide').onclick=()=>popup('rules','对战玩法',
 function pause(){
  if(page!=='fight'||modal)return;
  tick();if(page!=='fight')return;
+ if(inQuest()){pauseQuest();return}
  popup('pause','对战暂停','<p class="center">'+config.sources.map(s=>esc(s.label)).join(' ／ ')+'　·　'+modes[config.mode]+'</p><button class="soundSwitch"></button>',
  [['返回首页',home],['重新开始',()=>start(config)],['继续对战',clearModal,'gold']])
 }
@@ -450,6 +457,10 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Escape'&&modal&&!$('dismiss').hidden){clearModal();return}
  }
  if(page!=='fight'||modal)return;
+ if(inQuest()){
+  if(config.form){if(/^[a-z]$/i.test(e.key)||['Enter','Backspace'].includes(e.key)){e.preventDefault();formKey(e.key)}return}
+  if(/^[1-4]$/.test(e.key)){e.preventDefault();questInput(+e.key-1);return}
+ }
  const key=e.code.replace('Key','');
  for(let i=0;i<2;i++){let k=keys[i].indexOf(key);if(k>=0){e.preventDefault();enableAudio();answer(i,k);return}}
 });
@@ -482,6 +493,7 @@ function fitText(){
   while((el.scrollWidth>w+1||el.offsetHeight>height)&&size>9)el.style.fontSize=(size-=.5)+'px';
  }
  for(const b of buttons.flat()){
+  if(!b.clientWidth)continue;
   let key=b.querySelector('kbd'),span=b.querySelector('span');
   const kw=key.offsetWidth?key.offsetWidth+parseFloat(getComputedStyle(key).left)+5:0;
   b.style.paddingLeft=kw+'px';b.style.paddingRight=(kw?5:0)+'px';
@@ -502,7 +514,7 @@ function drawSky(t){
 }
 function pad(x,y,r,side,t){
  g.save();g.translate(x,y);g.scale(1,.202);
- const c=side?'255,105,38':'15,169,255';
+ const c=side?(inQuest()?'94,255,104':'255,105,38'):'15,169,255';
  const f=g.createRadialGradient(0,0,0,0,0,r*1.12);f.addColorStop(0,'rgba(38,18,59,.62)');f.addColorStop(.6,'rgba(67,33,77,.34)');f.addColorStop(.88,'rgba('+c+',.28)');f.addColorStop(1,'rgba('+c+',0)');
  g.fillStyle=f;g.fillRect(-r*1.15,-r*1.15,r*2.3,r*2.3);
  g.rotate((side?1:-1)*t*.18);
@@ -528,6 +540,7 @@ function mage(i,t,elapsed){
  const stride=reduce?0:size*mirror*(lunge*.055-recoil*.13);
  const lift=reduce?0:size*recoil*.083;
  const px=x+stride,py=y-lift+drift*size;
+ if(inQuest()&&i===1)return witchSprite(px,py,size,t,attack,hit,damage,p);
  const top=py-size,left=px-size*.5;
  const tx=left+size*tipx,ty=top+size*tipy;
  pad(x-mirror*size*.068,y-size*.007,size*(lobby?.419:.44),i,t);
@@ -550,10 +563,10 @@ function draw(){
  if(phase==='fly'){
   let a=points[side],b=points[1-side],p=clamp((elapsed/travel-.07)/.93);
   const x=mix(a.tx,b.x,p),y=mix(a.ty,b.y,p)+Math.sin(p*Math.PI)*a.size*.065;
-  paintSpell(g,x,y,side,t,a.size*.105,p)
+  paintSpell(g,x,y,side===1&&inQuest()?2:side,t,a.size*.105,p)
  }else if(phase==='shown'&&side>=0){
   const b=points[1-side],p=clamp(elapsed/780);
-  if(elapsed<680)paintBurst(g,b.x,b.y,side,elapsed/680,b.size*.112);
+  if(elapsed<680)paintBurst(g,b.x,b.y,side===1&&inQuest()?2:side,elapsed/680,b.size*.112);
   const text=$('floatText');
   if(!text.hidden){
    text.style.top=(b.y-b.size*(.12+p*.32))+'px';text.style.left=b.x+'px';
@@ -567,4 +580,205 @@ function loop(){
  if(!frozen)draw();
  requestAnimationFrame(loop)
 }
+// 单人闯关
+const witch=new Image();witch.src="witch.webp";root.style.setProperty('--witch-image','url("'+witch.src+'")');
+const questRoutes=['1–3 年级','4–6 年级','新概念','句子填词','单词变形'];
+const grammarNames=['名词复数','动词第三人称单数','现在分词','一般过去时','形容词比较级','形容词最高级'];
+const grammarPools=[[0,50],[50,100],[100,150],[150,200],[200,240],[240,280]].map(([lo,hi])=>FORM_TASKS.slice(lo,hi));
+const routeProgress=read('questStars1',questRoutes.map(()=>Array(12).fill(0)));
+const formBook=read('formMisses1',{});
+let route=clamp(+read('questRoute1',0),0,4)|0,level=0,questDeck=[],currentForm=null,typed='',stageErrors=[],nextForm=false;
+const enemyHead=document.querySelector('.hp.fire b'),oldEnemyHead=enemyHead.innerHTML;
+const sortedStage=(pool,i,n)=>pool.slice(Math.floor(pool.length*i/n),Math.floor(pool.length*(i+1)/n));
+const formId=q=>String(FORM_TASKS.indexOf(q));
+const formList=()=>FORM_TASKS.filter(q=>formBook[formId(q)]);
+function stageData(r,l){
+ const level=l+1;
+ if(r<2){
+  const grade=1+r*3+Math.floor(l/4),s=getSource('g'+grade),p=l%4;
+  return {label:s.label+' · '+['起步','进阶','挑战','决战'][p],items:sortedStage(s.items,p,4)}
+ }
+ if(r===2)return getSource('n'+level);
+ if(r===3){
+  const which=Math.floor(l/2)+1,s=getSource('g'+which);
+  return {label:s.label+' · 句子填词 '+(l%2+1),items:sortedStage(allowed(s.items,3),l%2,2)}
+ }
+ return {label:grammarNames[l>>1]+' '+(l%2+1),items:sortedStage(grammarPools[l>>1],l%2,2)}
+}
+const highestOpen=r=>{const next=routeProgress[r].findIndex(v=>!v);return next<0?11:next};
+function resetQuestUI(){
+ $('duel').classList.remove('quest','morph');$('spellKeyboard').hidden=true;enemyHead.innerHTML=oldEnemyHead;
+ $('duel').setAttribute('aria-label','双人答题区')
+}
+function questSelect(r=route,chosen=highestOpen(r)){
+ if(page!=='home')home();
+ route=r;save('questRoute1',r);level=clamp(chosen,0,highestOpen(r));
+ const stars=routeProgress[r],frontier=highestOpen(r),s=stageData(r,level);
+ const labels=questRoutes.map((n,k)=>'<button data-route="'+k+'" aria-pressed="'+(k===r)+'">'+n+'</button>').join('');
+ const levels=stars.map((v,k)=>'<button data-level="'+k+'" '+(k>frontier?'disabled':'')+' aria-pressed="'+(k===level)+'"><b>'+(k+1)+'</b><small>'+(k>frontier?'未解锁':v?'★'.repeat(v):'待挑战')+'</small></button>').join('');
+ const summary='<div class="witchLine"><i></i><div><b>击败老巫婆</b>　'+stars.filter(Boolean).length+' / 12 关<br><span>答对发射冰晶，答错或超时被击中。双方各 10 点血。</span></div></div>';
+ const info='<div class="questInfo"><b>第 '+(level+1)+' 关 · '+esc(s.label)+'</b><span>'+(r===4?'根据原形拼写，按回车或提交':r===3?'根据句意选择正确的英文词':r===2?'第一册 · 中英文双向抢答':'中英文双向抢答')+'</span></div>';
+ const actions=[['返回',clearModal]];
+ if(r===4&&formList().length)actions.push(['错题重练 '+formList().length,()=>beginQuest(true)]);
+ actions.push([stars[level]?'再次挑战':'开始闯关',()=>beginQuest(false),'gold']);
+ popup('questSelect','单人闯关',summary+'<div class="questTabs">'+labels+'</div><div class="levels">'+levels+'</div>'+info,actions);
+ $$('.questTabs button').forEach((b,i)=>b.onclick=()=>{fx('tap');questSelect(i)});
+ $$('.levels button').forEach((b,i)=>b.onclick=()=>{fx('tap');questSelect(route,i)})
+}
+$('adventure').onclick=()=>{enableAudio();fx('tap');questSelect()};
+function witchSprite(px,py,size,t,cast,hit,damage,p){
+ const sw=cast?1039:735,sh=887,dx=px-size*(cast?.64:.409),dy=py-size*.997;
+ pad(px+size*.042,py-size*.007,size*.406,1,t);
+ if(witch.complete&&witch.naturalWidth){
+  g.save();
+  if(hit&&damage<.54)g.filter='brightness('+(1+.88*Math.sin(damage/.54*Math.PI))+')';
+  g.drawImage(witch,cast?735:0,0,sw,sh,dx,dy,sw/sh*size,size);g.restore()
+ }
+ const tx=dx+size*(cast?.09:.077),ty=dy+size*(cast?.506:.484);
+ paintSigil(g,tx,ty,2,t,size*.1,cast?clamp(1-p*1.55):0);
+ return {x:px,y:py-.49*size,tx,ty,size}
+}
+function beginQuest(review=false){
+ const s=review?{label:'变形错题重练',items:formList()}:stageData(route,level);
+ if(!s.items.length)return questSelect(route,level);
+ clearModal();enableAudio();fx('go');
+ config={solo:true,form:route===4,review,sources:[s],mode:route>=3?3:2};
+ turn=0;hp=[hearts,hearts];firstHits=[0,0];stageErrors=[];side=-1;questDeck=[];currentForm=null;roundWords=[];dirDeck=[];nextForm=false;
+ inputTime=review?45000:route===4?42000-level*1200:route===3?32000-level*1000:((route===0?19000:17000)-level*650);
+ showTime=route===4?5800:route===3?3800:2100;
+ phase='ready';since=now;switchPage('fight');
+ $('duel').classList.remove('two');$('duel').classList.add('quest');
+ $('duel').classList.toggle('long',isGap());$('duel').classList.toggle('morph',config.form);
+ $('duel').setAttribute('aria-label','单人闯关答题区');
+ $('spellKeyboard').hidden=!config.form;$('formFeedback').hidden=true;$('keyRows').hidden=false;
+ $('typedWord').textContent='';$('rootWord').textContent='单词变形';$('sendForm').disabled=true;
+ enemyHead.innerHTML=icon('star')+'老巫婆<strong id="points1"></strong>';
+ life();$('floatText').hidden=true;prompts[1].parentElement.hidden=true;
+ $('roundCount').textContent=review?'错题重练':'第 '+(level+1)+' 关';
+ hints[0].textContent=s.label;prompts[0].textContent='准备挑战';$('track').hidden=true;fontsDirty=true;
+ boardInfo[0].textContent=questRoutes[route]+' · '+(level+1)+' / 12';boardLabels[0].textContent='准备答题';
+ buttons[0].forEach((b,k)=>{b.disabled=true;b.className='';b.querySelector('kbd').textContent=String(k+1);b.querySelector('span').textContent=String(k+1)})
+}
+function pauseQuest(){
+ popup('pause','闯关暂停','<p class="center">'+esc(config.sources[0].label)+'</p><button class="soundSwitch"></button>',[['选关',()=>questSelect(route,level)],['重新挑战',()=>beginQuest(config.review)],['继续闯关',clearModal,'gold']])
+}
+function questQuestion(){
+ const s=config.sources[0];
+ if(config.review&&!formList().length){endQuest();return}
+ if(config.review)questDeck=questDeck.filter(q=>formBook[formId(q)]);
+ if(!questDeck.length){
+  questDeck=shuffle(config.review?formList():s.items);
+  if(questDeck.length>1&&questDeck.at(-1)===(config.form?currentForm:roundWords[0]))questDeck.unshift(questDeck.pop())
+ }
+ turn++;side=-1;phase='ask';since=now;nextForm=false;
+ const target=questDeck.pop();
+ $('floatText').hidden=true;$('track').hidden=false;$('bar').style.transform='scaleX(1)';$('bar').classList.remove('low');
+ if(config.form){
+  currentForm=target;typed='';$('typedWord').textContent='';$('rootWord').textContent='原形　'+target[0];$('sendForm').disabled=true;
+  $('keyRows').hidden=false;$('formFeedback').hidden=true;
+  hints[0].textContent=(config.review?'错题重练':grammarNames[level>>1])+' · 用 '+target[0]+' 的正确形式填空';
+  prompts[0].innerHTML=esc(target[2]).replace('___','<mark>____</mark>')
+ }else{
+  if(!dirDeck.length)dirDeck=shuffle([0,1]);
+  direction=isGap()?1:dirDeck.pop();roundWords=[target];
+  choices=[optionsFor(target,s,isGap())];
+  hints[0].textContent=isGap()?'根据句意选词填空':direction?'选出对应的英文':'选出对应的中文';
+  prompts[0].innerHTML=isGap()?esc(gaps.get(target).text).replace('___','<mark>____</mark>'):esc(target[direction]);
+  buttons[0].forEach((b,k)=>{
+   b.disabled=false;b.className='';const label=choices[0][k][1-direction];
+   b.querySelector('span').textContent=label;b.setAttribute('aria-label','选项 '+(k+1)+' '+label)
+  })
+ }
+ fontsDirty=true;questClock()
+}
+function questClock(){
+ const age=now-since,p=clamp(age/inputTime),sec=Math.max(0,Math.ceil((inputTime-age)/1000));
+ $('bar').style.transform='scaleX('+(1-p)+')';$('bar').classList.toggle('low',p>.73);
+ if(config.form)$('roundCount').textContent=(config.review?'重练':'第 '+(level+1)+' 关')+' · '+sec+' 秒';
+ else boardLabels[0].textContent='老巫婆施法倒计时　'+sec+' 秒'
+}
+function questTick(){
+ const elapsed=now-since;
+ if(phase==='ready'&&elapsed>=1450){questQuestion();fx('go')}
+ else if(phase==='ask'){
+  if(elapsed>=inputTime)resolveQuest(false,-1,true);
+  else questClock()
+ }else if(phase==='fly'&&elapsed>=travel){
+  hp[1-side]--;life();phase='shown';since=now;fx('hit',side);$('floatText').textContent='−1 ♥';$('floatText').hidden=false;
+  if(config.form){$('formNext').disabled=false;nextForm=true}
+ }else if(phase==='shown'&&elapsed>=showTime)advanceQuest()
+}
+function advanceQuest(){
+ nextForm=false;
+ if(hp.includes(0)||(config.review&&!formList().length))endQuest();
+ else questQuestion()
+}
+function questInput(k){
+ if(frozen||page!=='fight'||phase!=='ask'||config.form)return;tick();
+ if(phase==='ask')resolveQuest(choices[0][k]===roundWords[0],k,false)
+}
+function formKey(key){
+ if(!inQuest()||!config.form||frozen||phase!=='ask')return;
+ tick();if(phase!=='ask')return;
+ if(key==='Enter'){if(typed.length)resolveQuest(typed===currentForm[1].toLowerCase(),-1,false);return}
+ if(key==='Backspace')typed=typed.slice(0,-1);
+ else if(/^[a-z]$/i.test(key)&&typed.length<18)typed+=key.toLowerCase();
+ $('typedWord').textContent=typed;$('sendForm').disabled=!typed.length;fx('tap')
+}
+for(const keys of ['qwertyuiop','asdfghjkl','zxcvbnm<']){
+ const row=document.createElement('div');
+ for(const key of keys){
+  const b=document.createElement('button');b.type='button';b.textContent=key==='<'?'⌫':key;b.setAttribute('aria-label',key==='<'?'退格':key);
+  b.onclick=()=>formKey(key==='<'?'Backspace':key);row.append(b)
+ }
+ $('keyRows').append(row)
+}
+$('sendForm').onclick=()=>formKey('Enter');
+$('formNext').onclick=()=>{if(nextForm&&phase==='shown'&&!frozen)advanceQuest()};
+function resolveQuest(ok,k,timeout){
+ side=ok?0:1;phase='fly';since=now;firstHits[side]++;fx('cast',side);
+ $('track').hidden=true;
+ let verdict=ok?'答对了！':timeout?'时间到，老巫婆施法！':'答错了，老巫婆施法！';
+ if(config.form){
+  const q=currentForm,id=formId(q);
+  if(!ok){formBook[id]={n:(formBook[id]?.n||0)+1,s:0};stageErrors.push(q)}
+  else if(formBook[id]){
+   const n=++formBook[id].s;if(n===3)delete formBook[id];verdict=progressText(n)
+  }
+  save('formMisses1',formBook);
+  hints[0].textContent=verdict;
+  prompts[0].innerHTML=esc(q[2]).replace('___','<mark>'+esc(q[1])+'</mark>')+'<small>'+esc(q[3])+'</small>';
+  $('roundCount').textContent=config.review?'错题重练':'第 '+(level+1)+' 关';
+  $('sendForm').disabled=true;$('keyRows').hidden=true;$('formFeedback').hidden=false;
+  $('formAnswer').textContent=q[0]+' → '+q[1]+(!ok&&typed?'　你填了 '+typed:'');$('formRule').textContent=q[4];
+  $('formNext').disabled=true;$('formNext').textContent=hp[1-side]===1||config.review&&!formList().length?'查看结果':'下一题'
+ }else{
+  const w=roundWords[0];
+  if(ok){const n=master(0,w);if(n)verdict=progressText(n)}
+  else{remember(0,w);stageErrors.push(w)}
+  hints[0].textContent=verdict;
+  prompts[0].innerHTML=isGap()?esc(gaps.get(w).text).replace('___','<mark>'+esc(w[0])+'</mark>')+'<small>'+esc(gaps.get(w).cn)+'</small>':esc(w[0]+' · '+w[1]);
+  boardLabels[0].textContent=ok?'冰晶命中！':'看一看正确答案';
+  buttons[0].forEach((b,j)=>{b.disabled=true;b.className=choices[0][j]===w?'good':j===k?'bad':'dim'})
+ }
+ fontsDirty=true
+}
+function endQuest(){
+ page='done';phase='done';fx('finish');
+ const review=config.review,won=hp[0]>0&&(hp[1]===0||review&&!formList().length);
+ const score=won?hp[0]>=9?3:hp[0]>=6?2:1:0;
+ if(won&&!review){routeProgress[route][level]=Math.max(score,routeProgress[route][level]);save('questStars1',routeProgress)}
+ const misses=Array.from(new Set(stageErrors));
+ let details='<div class="questScore">'+(won&&!review?'★'.repeat(score)+'☆'.repeat(3-score):'')+'</div><p class="center">'+esc(config.sources[0].label)+'　答对 '+firstHits[0]+' 题　失误 '+firstHits[1]+' 题</p>';
+ if(misses.length){
+  details+='<h3>'+(config.form?'变形错题 · 可在单词变形中重练':'已记入 1P 错题本')+'</h3>';
+  details+=misses.map(w=>'<div class="missLine"><b>'+esc(config.form?w[0]+' → '+w[1]:w[0])+'</b><span>'+esc(config.form?w[4]:w[1])+'</span></div>').join('')
+ }else details+='<p class="center">全部答对！</p>';
+ const actions=[['选关',()=>questSelect(route,level)],['回首页',home]];
+ if(review){if(formList().length)actions.push(['继续重练',()=>beginQuest(true),'gold'])}
+ else if(won&&level<11)actions.push(['下一关',()=>{level++;beginQuest()},'gold']);
+ else actions.push(['再试一次',()=>beginQuest(),'gold']);
+ popup('questEnd',review?'错题重练结束':won?(level===11?'全线通关！':'闯关成功！'):'再挑战一次吧',details,actions,false)
+}
+
 resize();sheet.onload=()=>draw();loop();

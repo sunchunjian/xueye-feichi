@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#183885">
-<title>单词魔法对决 · 双人同屏</title>
+<title>单词魔法对决 · 单人闯关与双人同屏</title>
 <link rel="icon" href="./apple-touch-icon.png"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="单词对决">
 <link rel="stylesheet" href="style.css">
@@ -64,7 +64,10 @@
 <button data-index="2" aria-pressed="false"><svg><use href="#shuffle"/></svg>混合</button>
 <button data-index="3" aria-pressed="false">长句填空</button>
 </div>
-<button id="start" class="gold"><svg><use href="#wands"/></svg>开始对战</button>
+<div id="playModes">
+<button id="adventure" class="gold"><svg><use href="#star"/></svg>单人闯关</button>
+<button id="start" class="gold"><svg><use href="#wands"/></svg>双人对战</button>
+</div>
 </div>
 </section>
 <section id="duel" hidden aria-label="双人答题区">
@@ -84,6 +87,11 @@
 <div id="boards">
 <article class="ice"><div class="boardHead"><b>1P · 冰霜法师</b><em></em></div><div class="answers" id="answers0"></div></article>
 <article class="fire"><div class="boardHead"><b>2P · 烈焰法师</b><em></em></div><div class="answers" id="answers1"></div></article>
+<div id="spellKeyboard" hidden>
+<div id="entryLine"><span id="rootWord"></span><output id="typedWord" aria-live="polite"></output><button type="button" id="sendForm">提交</button></div>
+<div id="keyRows"></div>
+<div id="formFeedback" hidden><b id="formAnswer"></b><span id="formRule"></span><button id="formNext">下一题</button></div>
+</div>
 </div>
 </section>
 <div id="dialog" hidden>

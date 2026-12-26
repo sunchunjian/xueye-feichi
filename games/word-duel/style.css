@@ -361,3 +361,96 @@ mark{background:none;color:#ffdf68;font-weight:900}
  #dialog[data-type=notes] #actions{gap:.55em}
  #dialog[data-type=notes] #actions button{padding:.58em .38em}
 }
+
+/* 单人闯关 */
+#playModes{position:absolute;display:flex;bottom:-10%;left:3%;width:94%;height:21%;gap:3%}
+#playModes #start,#playModes #adventure{flex:1;min-width:0;position:relative;inset:auto;width:auto;height:100%;font-weight:900;font-size:calc(1.7 * var(--u));gap:.32em;letter-spacing:0;white-space:nowrap}
+#playModes #start{background:linear-gradient(#86fbff,#22c3ff 33%,#1284f7 55%,#2d61d9 90%,#539fff);box-shadow:0 0 0 2px #8c562d,0 0 0 4px #18244b,0 .16em 0 2px #09468b,0 .2em 0 4px #121e56,0 7px 14px #10113766,inset 0 .12em #baffff,inset 0 -.13em #3550b7;color:white;text-shadow:0 2px #143378}
+#start:before,#start:after{display:none}
+#playModes svg{width:1.22em;height:1.22em}
+#adventure svg{color:#fff8c9;filter:drop-shadow(0 2px 0 #bb5b15) drop-shadow(0 -1px 0 #bb5b15)}
+#dialog[data-type=questSelect] .modal{width:min(94vw,720px);padding:clamp(18px,3dvh,28px) clamp(17px,3.2vw,36px);font-size:clamp(15px,2.12dvh,19px);gap:1em}
+.witchLine{display:flex;align-items:center;gap:.8em;line-height:1.4;padding:.3em .7em;border-radius:.85em;background:linear-gradient(110deg,#552374,#24235c);border:1px solid #ac97f7}
+.witchLine i{display:block;height:4em;width:4em;flex:none;background:var(--witch-image) 0 0/241.36% 100% no-repeat}
+.witchLine span,.questInfo span{color:#dfebff;font-size:.9em}
+.questTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4em;margin:.85em 0}
+.questTabs button,.levels button{display:flex;flex-direction:column;background:linear-gradient(#425dae,#283c81);border:1.5px solid #8faaf0;box-shadow:0 2px 0 #071c51;border-radius:.68em;min-height:2.8em;padding:.25em 0;font-size:.96em;white-space:nowrap}
+.questTabs button[aria-pressed=true],.levels button[aria-pressed=true]{color:#553013;background:linear-gradient(#fffaae,#ffb52a);border-color:#fff4b2;box-shadow:0 3px 0 #a24d18}
+.levels{display:grid;gap:.56em;grid-template-columns:repeat(6,minmax(0,1fr));padding:.25em .15em}
+.levels button{min-height:4.25em;gap:.15em}
+.levels button b{font-size:1.38em}
+.levels button small{font-size:.77em;color:#fbe591}
+.levels button:disabled{background:#142459;border-color:#49639e}
+#body .levels button:disabled b,.levels button:disabled small{color:#93a4cc}
+#body .levels button[aria-pressed=true] b,.levels button[aria-pressed=true] small{color:#6e3613}
+.questInfo{margin-top:1em;display:flex;justify-content:space-between;align-items:center;gap:.4em;text-align:center;line-height:1.45;flex-wrap:wrap}
+.questScore{color:#ffda5a;letter-spacing:.12em;text-align:center;font-size:2em}
+.missLine{display:flex;align-items:center;justify-content:space-between;gap:1em;border-bottom:1px solid #ffffff42;padding:.5em .2em;font-size:.95em}
+.missLine b{white-space:nowrap}
+.missLine span{font-size:.92em}
+#duel.quest .hp.fire{--accent:#aaff71;--deep:#39185f;--shade:#8744b1}
+#duel.quest #boards article.fire,#duel.morph #boards article{display:none}
+#duel.quest article.ice{padding-inline:max(6vw,env(safe-area-inset-left))}
+#duel.quest #bar{background:linear-gradient(#d9ffa1,#6deb4b 45%,#22c181)}
+#duel.quest #bar.low{background:#ff9156}
+#duel.quest #answers0 button{font-size:min(3.8vw,5.7dvh);border-radius:1rem}
+#spellKeyboard{width:100%;background:radial-gradient(ellipse at top,#394da0,#0f2157);display:flex;flex-direction:column;align-items:center;padding:1.16dvh 1.85vw max(1.2dvh,env(safe-area-inset-bottom));gap:1.2dvh;font-weight:800}
+#entryLine{display:flex;gap:.7em;align-items:center;height:22%;width:min(94vw,1000px);font-size:clamp(15px,2.6dvh,29px);justify-content:center}
+#entryLine output{flex:1;background:#0c1749;max-width:22em;height:100%;border:1px solid #8bb0ff;border-radius:.45em;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:1.23em;letter-spacing:.06em;white-space:nowrap}
+#entryLine output:empty:after{content:'输入答案';color:#b5c8ef;font-weight:500;font-size:.8em}
+#rootWord{color:#ffec9a;font-weight:800}
+#sendForm,#formNext{color:#723e00;background:linear-gradient(#fff8ac,#ffaf1a);border-radius:.55em;box-shadow:0 3px #a15214;min-width:4.3em;height:100%;padding:0 .8em}
+#sendForm:disabled,#formNext:disabled{opacity:.56}
+#keyRows{display:flex;flex-direction:column;align-items:center;min-height:0;flex:1;width:min(96vw,1100px);gap:.93dvh;padding-bottom:4px}
+#keyRows>div{display:flex;flex:1;min-height:0;justify-content:center;gap:.54vw;width:100%}
+#keyRows button{border-radius:.39em;background:linear-gradient(#fff,#e4efff);box-shadow:0 3px #829ed9;color:#18366b;flex:0 1 9.35%;font:800 clamp(18px,3.7dvh,35px)/1 Arial;touch-action:manipulation}
+#keyRows button[aria-label="退格"]{flex-basis:14.5%;color:#5f3076;background:linear-gradient(#f8eaff,#cbacf0)}
+#formFeedback{display:flex;flex:1;width:min(96vw,1000px);flex-direction:column;align-items:center;justify-content:center;gap:1dvh;text-align:center;font-size:clamp(15px,2.6dvh,30px)}
+#formAnswer{font-size:1.22em;color:#ffec91}
+#formNext{height:2em;min-width:7em}
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:13/10){
+ #playModes #start,#playModes #adventure{font-size:2vw}
+}
+@media (max-height:500px) and (orientation:landscape){
+ #playModes #start,#playModes #adventure{font-size:min(2.1vw,3.7dvh)}
+ #dialog[data-type=questSelect] .modal{font-size:14px;max-height:96dvh;gap:.5em;padding:12px 24px 17px}
+ #dialog[data-type=questSelect] h2{font-size:1.28em}
+ .witchLine i{height:2.55em;width:2.55em}
+ .witchLine span{display:block}
+ .questTabs{margin:.5em 0}
+ .questTabs button{min-height:2.25em}
+ .levels{gap:.36em}
+ .levels button{min-height:2.75em;padding:.12em;gap:0}
+ .levels button b{font-size:1.12em}
+ .questInfo{margin-top:.43em}
+ #duel.quest #answers0 button{font-size:4.9dvh}
+ #keyRows button{font-size:min(4.7dvh,22px);box-shadow:0 2px #829ed9}
+ #keyRows{gap:1.08dvh}
+ #duel.morph #boards{height:37%}
+ #formFeedback{font-size:3.35dvh}
+}
+@media(max-aspect-ratio:999/1000){
+ #playModes{bottom:-9%;height:19%}
+ #playModes #start,#playModes #adventure{font-size:min(4.45vw,2.55dvh)}
+ #dialog[data-type=questSelect] .modal{font-size:clamp(13px,3.65vw,19px);padding:19px 15px 24px}
+ .questTabs{grid-template-columns:repeat(6,1fr);gap:.45em}
+ .questTabs button{grid-column:span 2}
+ .questTabs button:nth-child(n+4){grid-column:span 3}
+ .levels{grid-template-columns:repeat(4,1fr)}
+ .levels button{min-height:3.5em}
+ .questInfo{justify-content:center;flex-direction:column}
+ .witchLine{gap:.45em;padding:.3em}
+ #duel.quest article.ice{padding-inline:4vw}
+ #duel.quest .boardHead{flex-direction:row;justify-content:space-between;height:17%}
+ #duel.quest #answers0 button{font-size:min(6vw,3.6dvh)}
+ #entryLine{gap:2vw;font-size:clamp(14px,3.9vw,22px);flex-wrap:wrap;height:auto}
+ #rootWord{flex-basis:100%;text-align:center}
+ #entryLine output,#sendForm{height:2.5em;min-width:0}
+ #entryLine output{height:2.03em;font-size:1.12em;letter-spacing:0}
+ #keyRows{gap:1.13dvh}
+ #keyRows>div{gap:.9vw}
+ #keyRows button{font-size:min(5.8vw,28px);border-radius:.28em}
+ #formFeedback{font-size:min(4.2vw,2.5dvh)}
+ #dialog[data-type=questSelect] #actions{gap:.6em}
+ #dialog[data-type=questSelect] #actions button{font-size:.96em}
+}

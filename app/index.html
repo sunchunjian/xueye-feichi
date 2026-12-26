@@ -90,7 +90,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 <header class="brand"><div class="emblem">✦ 🌿 ✦</div><h1>雾夜花园</h1><div class="sub">独立游戏中心 · GAME COLLECTION</div></header>
 <h2>选择一款游戏</h2><section class="games">
 <a class="game expedition" href="../games/skycannon/" id="skycannonCard"><img class="art" width="70" height="70" alt="" src="../games/skycannon/apple-touch-icon.png"><div class="info"><div class="name">云岛炮手</div><div class="desc">20 辆战车，15 张地图。单人挑战 20 关，或与好友同屏对战，最多 6 人。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
-<a class="game expedition" href="../games/word-duel/" id="word-duelCard"><img class="art" width="70" height="70" alt="" src="../games/word-duel/apple-touch-icon.png"><div class="info"><div class="name">单词魔法对决</div><div class="desc">双人同屏抢答，可各选年级，挑战新概念、长句填空和错题 PK。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
+<a class="game expedition" href="../games/word-duel/" id="word-duelCard"><img class="art" width="70" height="70" alt="" src="../games/word-duel/apple-touch-icon.png"><div class="info"><div class="name">单词魔法对决</div><div class="desc">单人闯关挑战老巫婆，双人同屏抢答。练单词变形、长句填空和错题。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/ironbreach/" id="ironbreachCard"><img class="art" width="70" height="70" alt="" src="../games/ironbreach/apple-touch-icon.png"><div class="info"><div class="name">钢铁裂阵</div><div class="desc">驾驶 30 辆坦克，突破四大战区，挑战无尽防线。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/starvault/" id="starvaultCard"><img class="art" width="70" height="70" alt="" src="../games/starvault/apple-touch-icon.png"><div class="info"><div class="name">星痕地牢 · 三十层远征</div><div class="desc">内含机甲模式「钢铁回响」。搭配技能，闯过三十层。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/prism/" id="prismCard"><img class="art" width="70" height="70" alt="" src="../games/prism/apple-touch-icon.png"><div class="info"><div class="name">折光遗迹 · 星石远征</div><div class="desc">借镜面连弹破阵，配对符文，挑战六座遗迹。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
@@ -168,7 +168,7 @@ const rootURL=new URL('../',document.baseURI),appURL=new URL('./',document.baseU
 let busy=false,frame=null,epoch=0
 const otherFiles=offlineFiles.filter(p=>!['../','../index.html'].includes(p))
 
-const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10],['party','全家欢乐派对',7],['ironbreach','钢铁裂阵',15],['word-duel','单词魔法对决',11],['skycannon','云岛炮手',28]];
+const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10],['party','全家欢乐派对',7],['ironbreach','钢铁裂阵',15],['word-duel','单词魔法对决',12],['skycannon','云岛炮手',28]];
 async function installed(g){
  const base=new URL('../games/'+g[0]+'/',document.baseURI);
  const reg=await navigator.serviceWorker.getRegistration(base.href);
@@ -265,7 +265,7 @@ async function cacheHub(){
  // The old center uses cache-first for non-navigation requests. A release-specific URL avoids stale HTML.
  const home=new URL('index.html',appURL)
  let res
- try{res=await fetch(home.href+'?collection=skycannon-cbba96feffca',{cache:'reload'})}catch{}
+ try{res=await fetch(home.href+'?collection=word-duel-v2-20261226',{cache:'reload'})}catch{}
  if(!res?.ok)res=await cache.match(appURL.href)
  if(!res?.ok||!(await res.clone().text()).includes('id="skycannonCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
  await cache.put(appURL.href,res.clone())

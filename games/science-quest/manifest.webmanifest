@@ -1,0 +1,25 @@
+{
+  "name": "科学大冒险 · 五年级上册",
+  "short_name": "科学大冒险",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#163777",
+  "background_color": "#10285b",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "lang": "zh-CN",
+  "description": "五上科学单人闯关，64 个怪物、8 场首领战和独立错题集。"
+}

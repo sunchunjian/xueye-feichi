@@ -90,9 +90,11 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 #sodaCard{background:linear-gradient(112deg,#413178,#23204d 72%,#37244f);border-color:#bda4ffaa}#sodaCard .name{color:#fff2a9}#sodaCard .desc{color:#e7e7ff}#sodaCard .badge{background:#40367c;color:#aeffed;border-color:#6bf4d79e}
 #chirpCard{background:linear-gradient(112deg,#51382a,#302737 72%,#413148);border-color:#ecbf7caa}#chirpCard .name{color:#ffe398}#chirpCard .desc{color:#f2e6d5}#chirpCard .badge{background:#624331;color:#fff0ae;border-color:#d49d6288}
 #sealCard{background:linear-gradient(112deg,#125062,#14304a 73%,#204457);border-color:#6bd4e7aa}#sealCard .name{color:#aff4ff}#sealCard .desc{color:#d3edf1}#sealCard .badge{background:#146177;color:#dbfcff;border-color:#70def59e}
+#science-questCard{background:linear-gradient(112deg,#134b72,#153465 60%,#155450);border-color:#f2ca6ad9}#science-questCard .name{color:#fff0a1}#science-questCard .desc{color:#ddf6ff}#science-questCard .badge{color:#fff1ae;background:#0f4b72;border-color:#ffda8d95}
 </style></head><body><main>
 <header class="brand"><div class="emblem">✦ 🌿 ✦</div><h1>雾夜花园</h1><div class="sub">独立游戏中心 · GAME COLLECTION</div></header>
 <h2>选择一款游戏</h2><section class="games">
+<a class="game expedition" href="../games/science-quest/" id="science-questCard"><img class="art" width="70" height="70" alt="" src="../games/science-quest/apple-touch-icon.png"><div class="info"><div class="name">科学大冒险</div><div class="desc">温州五年级上册 · 单人闯 64 关，挑战 8 位首领，看图答题，错题随时重练。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/soda/" id="sodaCard"><img class="art" width="70" height="70" alt="" src="../games/soda/apple-touch-icon.png"><div class="info"><div class="name">汽水星球</div><div class="desc">泡泡、弹珠、2048、果冻方块。四款游戏，轻松和挑战两种模式。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/chirp/" id="chirpCard"><img class="art" width="70" height="70" alt="" src="../games/chirp/apple-touch-icon.png"><div class="info"><div class="name">一窝啾</div><div class="desc">滚过同色小鸟，把它们团成一窝。攒够五只，松手放飞。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/seal/" id="sealCard"><img class="art" width="70" height="70" alt="" src="../games/seal/apple-touch-icon.png"><div class="info"><div class="name">噗通小海豹</div><div class="desc">借池壁反弹，半途拐弯，收集海星跳进泳圈。共 24 关。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
@@ -108,7 +110,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 <a class="game" id="sfCard" href="../games/steamfist/"><img class="art" alt="" width="62" height="62" src="../games/steamfist/apple-touch-icon.png"><div class="info"><div class="name">蒸汽铁拳 · 第十三声钟</div><div class="desc">五位英雄，三章故事，挑战三十层星轨塔。</div><span class="badge" id="sfBadge">立即游玩</span></div><span class="arrow">›</span></a>
 </section>
 <aside class="install offline"><b>离线游玩</b><br>建议连接 Wi-Fi 下载。请保持页面打开，直到下载完成。
-<div class="downloads"><button id="sfOnly">单独下载蒸汽铁拳 · 约 32 MB</button><button id="offlineBtn">下载全部 12 款游戏</button></div>
+<div class="downloads"><button id="sfOnly">单独下载蒸汽铁拳 · 约 32 MB</button><button id="offlineBtn">下载全部 13 款游戏</button></div>
 <div id="offlineStatus" role="status">下载后请从同一个桌面图标进入游戏。</div></aside>
 <aside class="install guide"><b>安装到 iPhone 主屏幕</b><br>在 Safari 中点「分享」→「添加到主屏幕」，开启「作为网页 App 打开」。添加后，从桌面的游戏中心图标进入再下载。<button id="install" hidden>安装游戏中心</button></aside>
 <p class="note">进度保存在本机。清除网站数据可能导致存档和离线资源丢失。</p>
@@ -175,7 +177,7 @@ const rootURL=new URL('../',document.baseURI),appURL=new URL('./',document.baseU
 let busy=false,frame=null,epoch=0
 const otherFiles=offlineFiles.filter(p=>!['../','../index.html'].includes(p))
 
-const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10],['party','全家欢乐派对',7],['ironbreach','钢铁裂阵',15],['word-duel','单词魔法对决',12],['skycannon','云岛炮手',28],['chirp','一窝啾',3],['seal','噗通小海豹',3],['soda','汽水星球',3]];
+const outings=[['starvault','星痕地牢',28],['starvault/mech','钢铁回响',28],['prism','折光遗迹',10],['party','全家欢乐派对',7],['ironbreach','钢铁裂阵',15],['word-duel','单词魔法对决',12],['skycannon','云岛炮手',28],['chirp','一窝啾',3],['seal','噗通小海豹',3],['soda','汽水星球',3],['science-quest','科学大冒险',13]];
 async function installed(g){
  const base=new URL('../games/'+g[0]+'/',document.baseURI);
  const reg=await navigator.serviceWorker.getRegistration(base.href);
@@ -190,6 +192,7 @@ async function markNew(){
  const setStatus=(key,ok)=>{byId(key+'Card').querySelector('.badge').textContent=ok?'可离线':'立即游玩'};
  setStatus('starvault',rs[0]&&rs[1]);setStatus('prism',rs[2]);setStatus('party',rs[3]);setStatus('ironbreach',rs[4]);setStatus('skycannon',rs[outings.findIndex(g=>g[0]==='skycannon')]);
  setStatus('word-duel',rs[5]);
+ setStatus('science-quest',rs[outings.findIndex(g=>g[0]==='science-quest')]);
  for(const id of ['chirp','seal','soda'])setStatus(id,rs[outings.findIndex(g=>g[0]===id)]);
  return rs.every(Boolean)
 }
@@ -261,8 +264,8 @@ async function refresh(){
   if(info.state==='ready'){
    const complete=await allStored()
    if(id!==epoch||busy)return
-   notice.textContent=complete?'12 款游戏已下载完成，可离线游玩。':'蒸汽铁拳已下载，可从游戏中心离线游玩。'
-   allBtn.textContent=complete?'检查全部 12 款游戏':'下载全部 12 款游戏'
+   notice.textContent=complete?'13 款游戏已下载完成，可离线游玩。':'蒸汽铁拳已下载，可从游戏中心离线游玩。'
+   allBtn.textContent=complete?'检查全部 13 款游戏':'下载全部 13 款游戏'
   }
   else if(info.done)notice.textContent='蒸汽铁拳已保留 '+info.done+' 项资源，可继续下载。'
  }catch{}
@@ -273,9 +276,9 @@ async function cacheHub(){
  // The old center uses cache-first for non-navigation requests. A release-specific URL avoids stale HTML.
  const home=new URL('index.html',appURL)
  let res
- try{res=await fetch(home.href+'?collection=soda-20261227',{cache:'reload'})}catch{}
+ try{res=await fetch(home.href+'?collection=sciencequest-20261227',{cache:'reload'})}catch{}
  if(!res?.ok)res=await cache.match(appURL.href)
- if(!res?.ok||!(await res.clone().text()).includes('id="sodaCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
+ if(!res?.ok||!(await res.clone().text()).includes('id="science-questCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
  await cache.put(appURL.href,res.clone())
  await cache.put(home.href,res)
  return cache
@@ -311,8 +314,8 @@ async function prepare(all){
   mark(info)
   if(all){
    await saveNew(cache);await saveOthers(cache)
-   allBtn.textContent='检查全部 12 款游戏'
-   notice.textContent='12 款游戏已下载完成，可离线游玩。'
+   allBtn.textContent='检查全部 13 款游戏'
+   notice.textContent='13 款游戏已下载完成，可离线游玩。'
   }else notice.textContent='蒸汽铁拳已下载完成，可离线游玩。'
  }catch(e){
   notice.textContent='下载未完成。'+e.message+' 已下载的文件会保留。'

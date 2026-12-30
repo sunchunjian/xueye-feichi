@@ -30,6 +30,13 @@ dialog.sheet{border:0;padding:0;border-radius:24px;color:var(--ink);background:#
 
 
 .family-panel{background:linear-gradient(110deg,var(--wash),white);border-color:var(--line)}.family-pill{background:var(--soft);padding:7px 12px;border-radius:12px;font-size:14px}.family-error,.family-login,.family-offline{background:#fff1dd;color:#985015}.family-dialog .checkrow{align-items:flex-start;font-size:14px}.family-dialog .checkrow input{flex-shrink:0}.family-dialog .dfoot button{min-width:0}.family-dialog [data-family-info]{margin-top:6px}.family-dialog .stack{gap:14px}
+
+.setup-note{color:var(--dark);font-size:15px}.local-setup{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px 0}.local-setup .between{flex-wrap:wrap}.local-setup .chip{padding-inline:0}
+@media(max-width:770px){.local-setup{display:block;padding:10px 0 2px}.local-setup .between{margin:0 2px 6px}.local-setup .heroBtns button{flex:1}.setup-note{font-size:14px}}
+@media(max-width:374px){.setup-note{font-size:13px}.hero [data-family-setup] button{gap:4px;font-size:14px}.hero [data-family-setup] svg{width:16px}}
+
+@media(max-width:580px){.heroBtns.book-tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.heroBtns.book-tools button{font-size:14px;padding:10px 2px;gap:4px}.heroBtns.book-tools svg{width:17px;height:17px}}
+@media(max-width:348px){.heroBtns.book-tools button{font-size:13px;gap:3px}.heroBtns.book-tools svg{width:15px;height:15px}}
 </style>
 </head>
 <body>
@@ -1036,9 +1043,13 @@ function filtered(){
  return a.sort((a,b)=> (filter.sort==='wrong'?m.get(b).wrong-m.get(a).wrong:filter.sort==='created'?b.created-a.created:m.get(b).lastDate.localeCompare(m.get(a).lastDate))||b.created-a.created);
 }
 const scopeDesc=()=>[filter.grade||'全部年级',filter.term,filter.subject,filter.unit,keys[filter.key],filter.search?'搜索“'+filter.search+'”':''].filter(Boolean).join(' / ');
+function profileLabel(p,i){
+ if(ShiyeMerge.unnamed(people))return '<span>'+['第一本','第二本'][i]+'</span>';
+ return '<i aria-hidden="true">'+esc(p.name.slice(-1))+'</i><span>'+esc(p.name)+'</span>'
+}
 function header(){
  const tabs=[['book','错题本','BookOpen'],['summary','归纳统计','ChartNoAxesCombined'],['send','交给我分析','Send'],['settings','管理','Settings2']];
- return `<header class="top"><div class="limit"><div class="brand">${logo()}拾页<span>错题本</span></div><nav class="nav">${tabs.map(([id,t,i])=>B('tab',t,i,id===active?'on':'',`data-id="${id}" aria-pressed="${id===active}"`)).join('')}</nav><div class="persons">${people.map((p,i)=>`<button class="person ${i===who?'on':''}" data-act="switch" data-n="${i}" aria-pressed="${who===i}"><i>${esc(p.name.slice(-1))}</i><span>${esc(p.name)}</span></button>`).join('')}</div></div></header>`
+ return `<header class="top"><div class="limit"><div class="brand">${logo()}拾页<span>错题本</span></div><nav class="nav">${tabs.map(([id,t,i])=>B('tab',t,i,id===active?'on':'',`data-id="${id}" aria-pressed="${id===active}"`)).join('')}</nav><div class="persons">${people.map((p,i)=>`<button class="person ${i===who?'on':''}" data-act="switch" data-n="${i}" aria-pressed="${who===i}">${profileLabel(p,i)}</button>`).join('')}</div></div></header>`
 }
 function statPanel(){
  const stats=BookOutput.summary(baseQuestions());
@@ -1074,10 +1085,13 @@ function listMarkup(){
 }
 function refreshList(){const root=$('#list');if(!root)return;root.innerHTML=listMarkup();$$('[data-img]',root).forEach(async el=>{try{let src=await readPic(el.dataset.img);if(src&&el.isConnected)el.src=src}catch{}})}
 function book(){
- const name=nameOf(),unconfigured=people.every((p,i)=>p.name==='AB'[i]+' 本'&&p.grade==='其他');return `<div class="hero">${illustration(who)}<div class="lead"><h1>${esc(name)}的错题本</h1>
- <div class="line">${B('chooseGrade',(filter.grade+filter.term)||'全部年级','ChevronDown','chip')}<span>共 <b>${baseQuestions().length}</b> 题</span></div>
- <div class="heroBtns actions">${B('import','导入错题','FileInput','primary')}${B('add','手动补录','Plus','light')}</div></div></div>
- ${unconfigured?`<div class="panel" style="margin-top:12px;padding:16px"><strong>第一次使用</strong><p class="sub">已有家庭账号可直接登录。首次使用也可以导入设置文件或手动填写。</p><div class="row" style="margin-top:8px">${B('syncPanel','家庭同步','Cloud','primary smallbtn')}${B('import','导入设置文件','FileInput','quiet smallbtn')}${B('profiles','手动设置','Settings2','txt')}</div></div>`:''}
+ const name=nameOf(),unconfigured=!demo&&ShiyeMerge.unnamed(people);
+ const tools=B('album','上传照片','Camera','primary')+B('add','手动补录','Plus','light')+B('import','导入错题','FileInput','light');
+ const grade=B('chooseGrade',(filter.grade+filter.term)||'全部年级','ChevronDown','chip')+'<span>共 <b>'+baseQuestions().length+'</b> 题</span>';
+ const title=unconfigured?(qs.length?['第一本','第二本'][who]+'错题本':'家庭错题本'):name+'的错题本';
+ return `<div class="hero">${illustration(who)}<div class="lead"><h1>${esc(title)}</h1>
+ ${unconfigured?'<div data-family-setup>'+FamilySync.welcome()+'</div>':'<div class="line">'+grade+'</div><div class="heroBtns actions book-tools">'+tools+'</div>'}</div></div>
+ ${unconfigured?'<div class="local-setup"><div class="between">'+(qs.length?'<div class="line">'+grade+'</div>':'<strong>在本机整理</strong>')+B('import','导入设置文件','FileInput','txt smallbtn')+'</div><div class="heroBtns book-tools">'+B('album','上传照片','Camera','outline')+B('add','手动补录','Plus','outline')+B('import','导入错题','FileInput','outline')+'</div></div>':''}
  ${statPanel()}
  ${qs.length?`<div class="layout"><div class="stack">${filters(true)}<div class="row">${B('album','试卷照片','Images','txt')}${B('online','公开浏览','Globe','txt')}</div></div><section id="list"></section></div>`:noData()}
  <div class="between" style="margin-top:13px"><span data-family-badge>${FamilySync.badge()}</span>${B('rules','如何判断掌握？','CircleHelp','txt')}</div>`
@@ -1124,7 +1138,7 @@ function sample(){
  ].map(([stem,reason,mine,answer,topic,seq],i)=>({id:'x'+i,stem,reason,mine,answer,topic,subject:'数学',unit:'复习单元',grade:person().grade,term:person().term,images:[],events:[...seq].map((x,j)=>({id:uid(),result:{w:'wrong',r:'right',h:'hint'}[x],date:dt(seq.length-j-1+i)})),created:4-i}));go()
 }
 function profileEditor(first=false){
- const d=sheet(first?'设置两本错题本':'姓名与默认年级',`<div class="stack"><p class="sub">未开启同步时，姓名只保存在本机。更改默认年级不影响已归档的错题。</p>${people.map((p,i)=>`<div class="stack slim"><strong>${i?'B':'A'} 本</strong>${field('姓名或昵称',inp('pn'+i,p.name,'请输入姓名','text','maxlength="15"'))}<div class="split">${field('年级',sel('pg'+i,grades,p.grade))}${field('册别',sel('pt'+i,terms,p.term))}</div></div>`).join('')}</div>`,closeBtn()+B('saveProfile','保存设置','Check','primary'));
+ const d=sheet(first?'设置两本错题本':'姓名与默认年级',`<div class="stack"><p class="sub">未开启同步时，姓名只保存在本机。更改默认年级不影响已归档的错题。</p>${people.map((p,i)=>`<div class="stack slim"><strong>${i?'B':'A'} 本</strong>${field('姓名或昵称',inp('pn'+i,ShiyeMerge.unnamed(people)?'':p.name,'请输入姓名','text','maxlength="15"'))}<div class="split">${field('年级',sel('pg'+i,grades,p.grade))}${field('册别',sel('pt'+i,terms,p.term))}</div></div>`).join('')}</div>`,closeBtn()+B('saveProfile','保存设置','Check','primary'));
  bind(d,'saveProfile',async()=>{const next=cleanedPeople([0,1].map(i=>({name:dval(d,'pn'+i),grade:dval(d,'pg'+i),term:dval(d,'pt'+i)})));await setConfig('people',next);people=next;d.close();reset();render();toast('设置已保存')})
 }
 function gradePicker(){
@@ -1280,11 +1294,12 @@ function exportDialog(kind,partial=false){
 async function showAlbum(){
  const n=who,key='album-v1-'+n;
  let photos=(await read('config',key))||[],busy=false;
- const d=sheet('试卷照片 · '+nameOf(),`<div class="stack"><div class="note">这里收整张试卷，暂时不计入错题数。整理好的错题导入后，再移除不需要的照片。试卷照片单独保存，不在错题备份内。</div>
+ const d=sheet('试卷照片 · '+nameOf(),`<div class="stack"><div class="note">整张试卷或单道错题都可以拍。选好照片会自动保存，登录家庭账号后自动同步。照片待整理，暂不计入错题数。</div>
  <label class="paste">${I('Camera')}<strong>拍照或选择试卷照片</strong><span class="mini">可多选，也能粘贴截图</span><input type="file" id="apick" accept="image/*" multiple></label>
  <div class="between"><b id="acount"></b>${B('prompt','复制整理要求','Copy','txt')}</div>
- <div class="photo-grid" id="agrid"></div>
- <p class="sub">点照片放大检查。试卷包会带上当前姓名与年级，发给 ChatGPT 整理时使用。需要网上浏览时，另选“公开预览”。</p></div>`,B('album-pub','公开预览','Globe','outline')+B('album-pack','生成试卷包','FileArchive','primary'));
+ <div class="mini" role="status" data-family-info>${esc(FamilySync.info())}</div><div class="photo-grid" id="agrid"></div>
+ <p class="sub">点照片可以放大。家庭同步无需公开。试卷照片不在错题备份里，可另存为包含姓名与年级的试卷包。</p>
+ <div>${B('album-pub','公开预览','Globe','txt smallbtn')}</div></div>`,B('album-pack','生成试卷包','FileArchive','outline')+B('close','完成','Check','primary'));
  const grid=$('#agrid',d),pick=$('#apick',d);
  const renderPhotos=()=>{
    $('#acount',d).textContent=busy?'正在保存照片…':'待整理 · '+photos.length+' 张';
@@ -1736,6 +1751,8 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
   const keysOf = (...lists) => [...new Set(lists.flat())];
   const ids = list => new Map(list.map(item=>[item.id,item]));
   const blank = s => s == null || s === '' || s === '待归类';
+  const unnamed = pair => !pair || (pair.length===2 && pair.every((p,i)=>
+    p.name==='AB'[i]+' 本' && p.grade==='其他' && p.term==='全册'));
   const norm = t => String(t || '').normalize('NFKC').replace(/\s/g,'');
 
   // File imports may reuse short question numbers on two unrelated papers.
@@ -1865,6 +1882,9 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
       return rows(before,adjusted,there,question);
     }
     function profiles(b,l,r){
+      // A new browser may have saved the default labels. They are not a rename.
+      if(unnamed(l) && !unnamed(r))return r;
+      if(unnamed(r) && !unnamed(l))return l;
       if(!l || !r || !Array.isArray(l) || !Array.isArray(r))return field(b,l,r,!b);
       const pair=[0,1].map(i=>fields(b?.[i],l[i],r[i]));
       if(pair[0].name===pair[1].name && r[0].name!==r[1].name){
@@ -1881,7 +1901,7 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
     // No references into the baseline or pending snapshots escape this call.
     return {data:JSON.parse(JSON.stringify({v:1,people,books})),conflicts};
   }
-  globalThis.ShiyeMerge=Object.freeze({merge});
+  globalThis.ShiyeMerge=Object.freeze({merge,unnamed});
 })();
 
 ;
@@ -2056,6 +2076,13 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
    if(demo)return '<span class="mini">示例不参与同步</span>';
    return B('syncPanel',statusName(),['error','login','offline'].includes(state)?'CloudAlert':state==='synced'?'CloudCheck':'Cloud','txt family-pill family-'+state)
  }
+ function welcome(){
+   const login=!session||needsLogin;
+   const title=login?'登录后显示姓名和年级':state==='synced'?'请设置两本的姓名和年级':statusName();
+   const label=login?'登录家庭账号':state==='synced'?'同步设置':state==='busy'?'正在同步…':'查看同步';
+   return `<p class="setup-note" role="status">${esc(title)}</p>
+     <div class="heroBtns actions">${B('syncPanel',label,login?'LogIn':'Cloud','primary')}${B('profiles','手动设置','Settings2','light')}</div>`
+ }
  function panel(){
    return `<section class="panel stack slim family-panel"><div class="between">${iconHeading('Cloud','家庭同步')}<div data-family-badge>${badge()}</div></div><p class="sub" data-family-info>${esc(issueText())}</p>${B('syncPanel',session&&!needsLogin?'同步设置':'登录家庭账号','Smartphone','quiet full','data-family-manage')}</section>`
  }
@@ -2065,6 +2092,7 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
    $$('[data-family-info]').forEach(el=>el.textContent=issueText());
    $$('[data-family-manage]').forEach(el=>el.innerHTML=I('Smartphone')+(session&&!needsLogin?'同步设置':'登录家庭账号'));
    $$('[data-family-synctime]').forEach(el=>el.textContent=when(last))
+   $$('[data-family-setup]').forEach(el=>el.innerHTML=welcome())
  }
  function notify(next,msg=''){state=next;problem=msg;paint()}
  function schedule(ms=600){
@@ -2094,6 +2122,7 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
  }
  function firstCheck(a,b){
    if(!a.people&&!b.people)return;
+   if(ShiyeMerge.unnamed(a.people)&&a.books.every(z=>!z.album.length&&!z.items.length))return;
    if(a.people&&b.people&&a.people.some((p,i)=>p.name!==b.people[i].name)){
      const n=b.people.map((p,i)=>'AB'[i]+' 本为“'+p.name+'”').join('，');
      fail('两台设备的姓名或顺序不同，尚未合并。云端'+n+'。请先备份，核对两本的归属，再到“管理”调整本机姓名。')
@@ -2122,8 +2151,11 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
      const doc=await request(s=>api.read(s,mark?.rev??-1));
      if(mark&&doc.rev<mark.rev)fail('云端版本比本机旧，未替换已有内容。请检查云端状态。');
      if(mark&&doc.rev===mark.rev&&mark.stamp===await cfg('stamp')){
-       if(canApply()&&((await read('config','r'+who)||0)!==revision||!local.same((await read('config','people'))||people,people)))await refreshUi(people);
-       return success()
+       const saved=await read('config','people');
+       if(ShiyeMerge.unnamed(mark.data.people)||!ShiyeMerge.unnamed(saved)){
+         if(canApply()&&((await read('config','r'+who)||0)!==revision||!local.same(saved||people,people)))await refreshUi(people);
+         return success()
+       }
      }
      if(doc.rev!==mark?.rev&&isBusy()&&!pending){notify('wait');schedule(4000);return}
      notify('busy');
@@ -2193,7 +2225,7 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
  function authBox(register,email=''){
    const title=register?'创建家庭账号':'登录家庭同步';
    const d=sheet(title,`<div class="stack">
-   <div class="note">${register?'只需在第一台设备注册一次。请使用连接 Supabase 时的管理员邮箱，另设家庭密码。':'在手机、iPad 和电脑登录同一个家庭账号。已有错题会按 A、B 两本分别合并。'}</div>
+   <div class="note">${register?'只需在第一台设备注册一次。请使用连接 Supabase 时的管理员邮箱，另设家庭密码。':'请用另一台设备上注册的邮箱和家庭密码登录。同步完成后会显示两个孩子的姓名和年级，无需重新注册。'}</div>
    ${field('家庭邮箱',inp('familyEmail',email,'填写注册邮箱','email','autocomplete="email" autocapitalize="off" spellcheck="false"'))}
    ${field('家庭密码',inp('familyPassword','',register?'至少 10 位，请勿复用其他密码':'输入家庭密码','password','autocomplete="'+(register?'new-password':'current-password')+'"'))}
    ${register?field('确认密码',inp('familyConfirm','','再次输入家庭密码','password','autocomplete="new-password"')):''}
@@ -2244,7 +2276,7 @@ const familyProject=Object.freeze({"url":"https://wtzitbwzunxkcwetyxmh.supabase.
      if(session)schedule(80)
    }catch(e){notify('error',e.message)}
  }
- globalThis.FamilySync=Object.freeze({init,open,changed,run,panel,badge})
+ globalThis.FamilySync=Object.freeze({init,open,changed,run,panel,badge,welcome,info:issueText})
 })();
 
 ;
@@ -2310,7 +2342,14 @@ async function main(){
  people=cleanedPeople(cached||['A 本','B 本'].map(name=>({name,grade:'其他',term:'全册'})));
  who=start?start.idx:((await read('config','current'))===1?1:0);await setConfig('current',who);await loadBook();reset();render();
  if(!cached){reset(false);render()}
- await FamilySync.init()
+ await FamilySync.init();
+ const url=new URL(location.href);
+ if(url.searchParams.get('login')==='1'){
+   url.searchParams.delete('login');
+   history.replaceState(null,'',url);
+   if(!await read('config','family:auth'))await FamilySync.open();
+   else await FamilySync.run()
+ }
 }
 if('serviceWorker'in navigator&&location.protocol==='https:'&&!location.hash.startsWith('#public.'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 main().catch(e=>{$('#app').innerHTML=`<main class="limit"><div class="panel stack"><h2>暂时无法打开错题本</h2><p>请在 Safari 或 Chrome 的普通窗口中重新打开，并允许网站在本机保存数据。</p><p class="sub">${esc(e.message)}</p><button class="primary" id="reload">重新打开</button></div></main>`;$('#reload').onclick=()=>location.reload()});

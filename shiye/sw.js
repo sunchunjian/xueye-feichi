@@ -1,4 +1,4 @@
-const cacheName='shiye-offline-195672f6bd',base=new URL('./',self.location.href),includes=['./','index.html','icon.png','app.webmanifest'].map(p=>new URL(p,base).href);
+const cacheName='shiye-offline-0928079f1b',base=new URL('./',self.location.href),includes=['./','index.html','icon.png','app.webmanifest'].map(p=>new URL(p,base).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{await (await caches.open(cacheName)).addAll(includes);await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('shiye-offline-')&&k!==cacheName)await caches.delete(k);await clients.claim()})()));
 self.addEventListener('fetch',e=>{

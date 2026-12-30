@@ -1,0 +1,4 @@
+---
+layout: null
+---
+[{% assign found = false %}{% for f in site.static_files %}{% if f.path contains "/shiye/gallery/" and f.extname == ".json" %}{% if found %},{% endif %}{{ f.name | jsonify }}{% assign found = true %}{% endif %}{% endfor %}]

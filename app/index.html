@@ -94,9 +94,10 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 #science-questCard{background:linear-gradient(112deg,#134b72,#153465 60%,#155450);border-color:#f2ca6ad9}#science-questCard .name{color:#fff0a1}#science-questCard .desc{color:#ddf6ff}#science-questCard .badge{color:#fff1ae;background:#0f4b72;border-color:#ffda8d95}
 #doodle-duelCard{background:linear-gradient(115deg,#2453a3,#192c55 63%,#4b3260);border-color:#9ed7ffbb}#doodle-duelCard .name{color:#ffdd60}#doodle-duelCard .desc{color:#e7f6ff}#doodle-duelCard .badge{background:#293f84;color:#d6fbff;border-color:#79d7ff99}
 #pinballCard{background:linear-gradient(112deg,#125342,#0c2836 63%,#422a47);border-color:#e8bc74bb}#pinballCard .name{color:#ffe6a1}#pinballCard .desc{color:#def5ef}#pinballCard .badge{background:#17544e;color:#bfffea;border-color:#68c5a8aa}
-</style></head><body><main>
+#poke-leagueCard{background:linear-gradient(112deg,#184855,#143045 55%,#294a46);border-color:#85d8ad9c}#poke-leagueCard .name{color:#ffdf78}#poke-leagueCard .badge{color:#acf2dd;background:#15443c;border-color:#59b4a1}#poke-leagueCard .desc{color:#dceeee}</style></head><body><main>
 <header class="brand"><div class="emblem">✦ 🌿 ✦</div><h1>雾夜花园</h1><div class="sub">独立游戏中心 · GAME COLLECTION</div></header>
 <h2>选择一款游戏</h2><section class="games">
+<a class="game expedition" href="../games/poke-league/" id="poke-leagueCard"><img class="art" width="70" height="70" alt="" src="../games/poke-league/apple-touch-icon.png"><div class="info"><div class="name">宝可梦自走棋 · 海岛联赛</div><div class="desc">单人挑战九名对手，每局随机 60 条进化线。可在游戏内单独下载离线包。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/pinball/" id="pinballCard"><img class="art" width="70" height="70" alt="" src="../games/pinball/apple-touch-icon.png"><div class="info"><div class="name">幻境弹珠</div><div class="desc">四张 3D 球台，挑战双龙护球、巨妖围猎、氮气冲刺和三球齐发。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/doodle-duel/" id="doodle-duelCard"><img class="art" width="70" height="70" alt="" src="../games/doodle-duel/apple-touch-icon.png"><div class="info"><div class="name">涂鸦对决</div><div class="desc">画出怪兽，组合招式！单人闯关、双人同屏和五行空中对决。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
 <a class="game expedition" href="../games/billiards/" id="billiardsCard"><img class="art" width="70" height="70" alt="" src="../games/billiards/apple-touch-icon.png"><div class="info"><div class="name">九点半球房</div><div class="desc">中式八球 · 单人挑战三档电脑，双人同屏对战，也能自由练球。</div><span class="badge">立即游玩</span></div><span class="arrow">›</span></a>
@@ -116,7 +117,7 @@ body.playing{overflow:hidden;overscroll-behavior:none;background:#071323}
 <a class="game" id="sfCard" href="../games/steamfist/"><img class="art" alt="" width="62" height="62" src="../games/steamfist/apple-touch-icon.png"><div class="info"><div class="name">蒸汽铁拳 · 第十三声钟</div><div class="desc">五位英雄，三章故事，挑战三十层星轨塔。</div><span class="badge" id="sfBadge">立即游玩</span></div><span class="arrow">›</span></a>
 </section>
 <aside class="install offline"><b>离线游玩</b><br>建议连接 Wi-Fi 下载。请保持页面打开，直到下载完成。
-<div class="downloads"><button id="sfOnly">单独下载蒸汽铁拳 · 约 32 MB</button><button id="offlineBtn">下载全部 16 款游戏</button></div>
+<div class="downloads"><button id="sfOnly">单独下载蒸汽铁拳 · 约 32 MB</button><button id="offlineBtn">下载原有 16 款游戏</button></div>
 <div id="offlineStatus" role="status">下载后请从同一个桌面图标进入游戏。</div></aside>
 <aside class="install guide"><b>安装到 iPhone 主屏幕</b><br>在 Safari 中点「分享」→「添加到主屏幕」，开启「作为网页 App 打开」。添加后，从桌面的游戏中心图标进入再下载。<button id="install" hidden>安装游戏中心</button></aside>
 <p class="note">进度保存在本机。清除网站数据可能导致存档和离线资源丢失。</p>
@@ -270,8 +271,8 @@ async function refresh(){
   if(info.state==='ready'){
    const complete=await allStored()
    if(id!==epoch||busy)return
-   notice.textContent=complete?'16 款游戏已下载完成，可离线游玩。':'蒸汽铁拳已下载，可从游戏中心离线游玩。'
-   allBtn.textContent=complete?'检查全部 16 款游戏':'下载全部 16 款游戏'
+   notice.textContent=complete?'16 款合集游戏已下载完成，可离线游玩。':'蒸汽铁拳已下载，可从游戏中心离线游玩。'
+   allBtn.textContent=complete?'检查原有 16 款游戏':'下载原有 16 款游戏'
   }
   else if(info.done)notice.textContent='蒸汽铁拳已保留 '+info.done+' 项资源，可继续下载。'
  }catch{}
@@ -282,9 +283,9 @@ async function cacheHub(){
  // The old center uses cache-first for non-navigation requests. A release-specific URL avoids stale HTML.
  const home=new URL('index.html',appURL)
  let res
- try{res=await fetch(home.href+'?collection=pinball-20261230',{cache:'reload'})}catch{}
+ try{res=await fetch(home.href+'?collection=poke-league-20261231',{cache:'reload'})}catch{}
  if(!res?.ok)res=await cache.match(appURL.href)
- if(!res?.ok||!(await res.clone().text()).includes('id="pinballCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
+ if(!res?.ok||!(await res.clone().text()).includes('id="poke-leagueCard"'))throw Error('游戏中心未更新，请联网刷新后重试。')
  await cache.put(appURL.href,res.clone())
  await cache.put(home.href,res)
  return cache
@@ -320,8 +321,8 @@ async function prepare(all){
   mark(info)
   if(all){
    await saveNew(cache);await saveOthers(cache)
-   allBtn.textContent='检查全部 16 款游戏'
-   notice.textContent='16 款游戏已下载完成，可离线游玩。'
+   allBtn.textContent='检查原有 16 款游戏'
+   notice.textContent='16 款合集游戏已下载完成，可离线游玩。'
   }else notice.textContent='蒸汽铁拳已下载完成，可离线游玩。'
  }catch(e){
   notice.textContent='下载未完成。'+e.message+' 已下载的文件会保留。'

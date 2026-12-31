@@ -219,6 +219,10 @@ nav{gap:.3em}.phase{font-size:.81em}#side,#tools{top:13%;left:2%;right:auto;tran
 #modal .hintBar>button{font-size:.9em}
 @media(orientation:portrait){#modal .learn{gap:.56em;padding:.44em .48em}.learn .type{display:none}.bookRow strong{font-size:.9em}#modal .startHelp button{font-size:.95em}}
 
+.newTrainer{display:grid;place-items:center;width:100%;height:100%;color:#734617}
+.newTrainer svg{width:70%;height:70%}
+.ranking .newTrainer{width:2em;height:2em;border-radius:50%;background:#ffd46c}
+
 /* Match board. The live leaderboard occupies the hand area during combat. */
 .duelHud{container:duel / size;width:100%;height:100%;min-height:0;grid-column:1/-1;grid-row:1/-1;--team:#67f3d3;--bright:#a5fff0;--line:#5ce4c5;--soft:#13c1b5;--panel:#18d9bb24;--shade:#03667b}
 .duelHud[data-side="1"]{--team:#ff967f;--bright:#ffcba0;--line:#ff846b;--soft:#fe524e;--panel:#ff776324;--shade:#8b3a4c}
@@ -1709,6 +1713,7 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
     s.shop[i]=null;
     // A full bench still allows a purchase that immediately completes a triple.
     fresh.slot=slot<0 ? LIMIT : slot;
+    if(!s.id && !s.units.length && s.trainers) s.trainers[0].face=k;
     s.units.push(fresh);
     for(let star=1;star<3;star++) {
       const same=family(star);
@@ -1740,7 +1745,14 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
     if(s.over || s.playerOut) return closed;
     if(s.cap>=10) return '上阵名额已满级';
     if(s.gold<price(s)) return '金币不足';
+    if(!canSpend(s,price(s),false)) return '请先留够招募第一只宝可梦的金币';
     s.gold-=price(s); s.cap++;
+  }
+  // With no income before the first fight, there must always be an affordable card.
+  function canSpend(s,amount,refresh=true) {
+    const left=s.gold-amount;
+    return left>=0 && (!!s.units.length || (refresh ? left>=1 :
+      s.shop.some(k=>k!=null && DEX[k].cost<=left)));
   }
   function shuffle(r, list) {
     const out=list.slice();
@@ -1816,17 +1828,22 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
       copies.set(choice,(copies.get(choice)||0)+1);
       cards.push(choice);
     }
+    if(!s.units.length && !cards.some(k=>DEX[k].cost<=s.gold)) {
+      cards[Math.floor(random(s)*cards.length)]=pick(s,byCost[0]);
+    }
     return cards;
   }
   function upgrade(s,pool=s.pool) {
     if(s.over || s.playerOut) return closed;
     if(s.shopLv>=weights.length) return '商店已满级';
     if(s.gold<shopPrice(s)) return '金币不足';
+    if(!canSpend(s,shopPrice(s))) return '先留 1 金币招募宝可梦';
     s.gold-=shopPrice(s);s.shopLv++;s.shop=shop(s,pool);s.locked=false;
   }
   function roll(s,pool=s.pool) {
     if(s.over || s.playerOut) return closed;
     if(s.gold<2) return '刷新需要 2 金币';
+    if(!canSpend(s,2)) return '先留 1 金币招募宝可梦';
     s.gold-=2; s.shop=shop(s,pool); s.locked=false;
   }
   function roster(s,id) { return id===0?s:s.ai[id]; }
@@ -1838,9 +1855,12 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
   function start(seed=Date.now(),preferredKind=null) {
     let code=2166136261;
     for(const c of String(seed)) code=Math.imul(code^c.charCodeAt(0),16777619)>>>0;
+    return newRun(code||1,preferredKind);
+  }
+  function newRun(code,preferredKind) {
     const opts=Number.isInteger(preferredKind)&&DEX[preferredKind]?preferredKind:null;
     const r={rng:code||1}, pool=makePool(r,opts);
-    const s={seed:code||1,round:1,attempt:1,hp:100,wins:0,streak:0,over:null,
+    const s={seed:code||1,shopStart:true,round:1,attempt:1,hp:100,wins:0,streak:0,over:null,
       pool,preferred:opts,trainers:[],ai:[null],pairs:[],focus:[],enemies:[],playerOut:false,
       champion:null,cycle:[],previous:{},population:0};
     const names=['我','小岚','阿拓','小满','夏树','阿澈','晴子','小野','千夏','阿洛'];
@@ -1856,17 +1876,30 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
       const third=role===1
         ? rest.find(k=>k!==partner&&DEX[k].role>=2)??rest.find(k=>k!==partner)
         : pick(r,rest.filter(k=>k!==partner));
-      const units=[face,partner,third].map((k,i)=>make(k,1,(id?'t'+id:'')+'p'+(i+1)));
-      formation(units);
-      const extras=shuffle(r,cheap.filter(k=>!units.some(u=>u.kind===k)));
+      const core=[face,partner,third];
+      const extras=shuffle(r,cheap.filter(k=>!core.includes(k)));
       const second=pick(r,rare.length?rare:cheap);
-      const m={round:1,rng:(Math.imul(id+1,2654435761)^code)>>>0||1,serial:3,gold:8,cap:3,shopLv:1,units,
-        locked:false,shop:shuffle(r,[extras[0],face,second,extras[1]??extras[0],face])};
+      const m={round:1,rng:(Math.imul(id+1,2654435761)^code)>>>0||1,serial:0,gold:8,cap:3,shopLv:1,units:[],
+        locked:false,shop:shuffle(r,[extras[0],face,second,partner,third])};
       if(id) s.ai.push({...m,id,style:(id-1)%3});
       else Object.assign(s,m);
     }
     prepare(s);
     return s;
+  }
+  // Previous versions saved a free team immediately on page load. Only
+  // replace that initial deal if its inventory and formation are untouched.
+  function migrateOpening(s) {
+    if(s.shopStart || s.round!==1 || s.serial!==3 || s.gold!==8 || s.shopLv!==1 ||
+      s.cap!==3 || s.locked || s.units.length!==3 || s.shop.some(k=>k==null) ||
+      s.shop.filter(k=>k===s.trainers[0].face).length!==2) return s;
+    const original=s.units.map(u=>({...u}));
+    formation(original);
+    if(original.some((u,i)=>u.slot!==s.units[i].slot || u.uid!=='p'+(i+1) || u.star!==1)) return s;
+    const next=newRun(s.seed,s.preferred);
+    if(next.rng!==s.rng || next.trainers[0].face!==s.units[0].kind ||
+       !original.every(u=>next.shop.includes(u.kind))) return s;
+    return next;
   }
 
   // A circle schedule produces every pair exactly once per cycle. Rebuild it
@@ -1929,10 +1962,19 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
   // as the player. Profiles favour early expansion, evolution or type bonuses.
   function train(s,id,foes) {
     const bot=s.ai[id],t=s.trainers[id],style=bot.style;
-    // In the opening round keep the initial trio visible. Growth specialists
-    // save their gold, the others use the guaranteed pair to evolve a starter.
+    // Bots pay the same opening prices and pick a balanced team before preview.
     if(bot.round===1) {
-      if(style!==0) bot.shop.forEach((k,i)=>{if(k===t.face) buy(bot,i);});
+      const choose=test=>{
+        const pos=bot.shop.findIndex(k=>k!=null && test(DEX[k],k));
+        if(pos!==-1) buy(bot,pos);
+      };
+      choose(d=>d.role===0 && d.cost===1);
+      choose(d=>d.role>=2 && d.cost===1);
+      if(style===2) choose(d=>bot.units.some(u=>u.element===d.element));
+      if(bot.units.length<3) choose(d=>d.cost===(style===0?1:2));
+      if(bot.units.length<3) choose(()=>true);
+      formation(bot.units);
+      t.face=bot.units.find(u=>u.kind===t.face)?.kind??bot.units[id%3].kind;
       return;
     }
     const desperate=t.hp<=26||s.population<=3;
@@ -2047,6 +2089,7 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
   function simulate(s) {
     if(s.over) return null;
     const [a,b]=s.focus;
+    if(a===0 && !s.units.some(deployed)) return s.units.length?'请先上阵宝可梦':'请先在商店招募宝可梦';
     const result=Arena.simulate(lineup(s,a),lineup(s,b),[s.seed,s.round,s.attempt].join('-'));
     result.leagueKey=roundKey(s);
     return result;
@@ -2056,6 +2099,7 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
   const submitted=new WeakMap();
   function resolve(s,result) {
     if(s.over) return closed;
+    if(s.focus[0]===0 && !s.units.some(deployed)) return s.units.length?'请先上阵宝可梦':'请先在商店招募宝可梦';
     const key=roundKey(s);
     if(result!=null) {
       if(typeof result!=='object'||(result.leagueKey??submitted.get(result)??key)!==key)
@@ -2120,7 +2164,7 @@ globalThis.ROSTER_MOVES=[[{"skill":{"id":10052,"name":"火花","lv":4,"cat":2,"e
     }
     return reward;
   }
-  globalThis.League={start,buy,move,roll,level,sell,simulate,resolve,standings,team,lineup,hit,price,upgrade,odds,shopPrice,sellPrice,auto};
+  globalThis.League={start,migrateOpening,canSpend,buy,move,roll,level,sell,simulate,resolve,standings,team,lineup,hit,price,upgrade,odds,shopPrice,sellPrice,auto};
 })();
 
 ;
@@ -3226,16 +3270,18 @@ try{
  if(data?.s?.pool?.length===60&&data.s.trainers?.length===10)({s,last,best,muted,speed,appearance={}}=data)
 }catch{}
 if(!s)s=start()
+else if(!last&&!s.shopStart)s=League.migrateOpening(s)
 function save(){if(practice)return;try{localStorage.setItem(key,JSON.stringify({s,last,best,muted,speed,appearance}))}catch{persist=false}}
 SFX.mute(muted);save()
 function say(t){clearTimeout(timer);$('toast').textContent=t;$('toast').className='show';timer=setTimeout(()=>$('toast').className='',1950)}
 function team(){return League.team(s)}
 function userName(i){return s.trainers[i]?.name||'—'}
+function trainerFace(t){return t.id||s.units.length?actorPic(t.face):'<span class="newTrainer">'+ic('team')+'</span>'}
 function topUI(){
  const [a,b]=battle?.replay&&last?last.focus:s.focus
  let t=s.trainers[0],op=s.trainers[b],out=s.playerOut
  const phase=practice?'站位演练':battle?paused?'已暂停':battle.replay?'战斗回放':a!==0?'观战中':'对战中':s.over?'联赛结束':out?'观战准备':a!==0?'本轮轮空':'准备阶段'
- $('top').innerHTML='<button id="trainer" class="pane" data-act="ranking"><div class="profile">'+actorPic(t.face)+'</div><div class="grow"><div class="tr-h">训练家<span>'+ic('heart')+s.hp+'</span></div><div class="health"><i style="width:'+s.hp+'%"></i></div></div></button><div id="round"><button class="ribbon" data-act="ranking">'+ic('cup')+'<span>第 <b>'+String(battle?.replay?last.round:s.round).padStart(2,'0')+'</b> 回合</span></button><div class="phase '+(battle?'b':'')+'">'+phase+'</div></div><nav>'+btn('ranking',ic('bars')+s.population+' 人','pane rankBtn','联赛排名')+btn('mute',ic(muted?'mute':'sound'),'roundbtn',muted?'打开音效':'关闭音效')+btn('help',ic('help'),'roundbtn','玩法与设置')+btn('full',ic('full'),'roundbtn','全屏')+'</nav>'
+ $('top').innerHTML='<button id="trainer" class="pane" data-act="ranking"><div class="profile">'+trainerFace(t)+'</div><div class="grow"><div class="tr-h">训练家<span>'+ic('heart')+s.hp+'</span></div><div class="health"><i style="width:'+s.hp+'%"></i></div></div></button><div id="round"><button class="ribbon" data-act="ranking">'+ic('cup')+'<span>第 <b>'+String(battle?.replay?last.round:s.round).padStart(2,'0')+'</b> 回合</span></button><div class="phase '+(battle?'b':'')+'">'+phase+'</div></div><nav>'+btn('ranking',ic('bars')+s.population+' 人','pane rankBtn','联赛排名')+btn('mute',ic(muted?'mute':'sound'),'roundbtn',muted?'打开音效':'关闭音效')+btn('help',ic('help'),'roundbtn','玩法与设置')+btn('full',ic('full'),'roundbtn','全屏')+'</nav>'
  let n=Arena.bonuses(battle?.friends||team())
  let synergies=n.map((v,i)=>[v,i]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0])
  $('side').innerHTML=synergies.slice(0,4).map(([v,i])=>btn('syn',type(i)+'<span class="label">'+E[i]+'</span><b>'+v+'<small>/'+(v>=2?4:2)+'</small></b>','tag '+(v>=2?'lit':''),'属性羁绊')).join('')+(synergies.length>4?btn('syn','+'+(synergies.length-4),'tag more'):'')
@@ -3262,14 +3308,14 @@ function render(){
  }).join('')
  let up=League.shopPrice(s),cap=League.price(s),ready=a||s.focus[0]!==0
  $('dock').innerHTML='<div class="benchrow"><div class="money">'+coin+'<strong>'+s.gold+'</strong>'+btn('odds','商店 Lv.'+s.shopLv,'shoplv','招募概率')+'</div><div class="slots">'+slots+'</div><div class="count">'+ic('team')+'<span class="short">上阵</span><b>'+a+' / '+s.cap+'</b></div></div>'+
- '<div class="shoprow"><div class="panelbtns left">'+btn('upgrade',ic('store')+(up?'升商店 '+price(up):'店铺满级'),'btn','升级商店并刷新',!up||s.gold<up)+'<div class="rollrow">'+btn('roll',ic('roll')+'刷新 '+price(2),'darkbtn','刷新商店',s.gold<2)+btn('lock',ic(s.locked?'lock':'open'),s.locked?'darkbtn chosen':'darkbtn',s.locked?'已锁定':'锁定商店')+'</div></div><div class="cards">'+cards+'</div><div class="panelbtns right">'+btn('level',ic('up')+(cap?'扩编 '+price(cap):'编队已满'),'darkbtn','增加一个上阵名额',!cap||s.gold<cap)+btn('fight',ic('fight')+(s.focus[0]?'观战':'开战'),'lightbtn go','开始对战',!ready)+'</div></div>'
+ '<div class="shoprow"><div class="panelbtns left">'+btn('upgrade',ic('store')+(up?'升商店 '+price(up):'店铺满级'),'btn','升级商店并刷新',!up||!League.canSpend(s,up))+'<div class="rollrow">'+btn('roll',ic('roll')+'刷新 '+price(2),'darkbtn','刷新商店',!League.canSpend(s,2))+btn('lock',ic(s.locked?'lock':'open'),s.locked?'darkbtn chosen':'darkbtn',s.locked?'已锁定':'锁定商店')+'</div></div><div class="cards">'+cards+'</div><div class="panelbtns right">'+btn('level',ic('up')+(cap?'扩编 '+price(cap):'编队已满'),'darkbtn','增加一个上阵名额',!cap||!League.canSpend(s,cap,false))+btn('fight',ic('fight')+(s.focus[0]?'观战':'开战'),'lightbtn go','开始对战',!ready)+'</div></div>'
  context()
 }
 function context(){
  let u=s.units.find(t=>t.uid===sel);if(!u)sel=null
  $('context').innerHTML=u?pic(modelID(u))+'<div><div class="line">'+nameOf(u)+stars(u.star)+'</div><div class="meta">'+Arena.tags(u).join(' · ')+'　'+Arena.skill(u).spell+'</div></div>'+btn('unit'+u.kind+'_'+u.star,'详情','darkbtn small')+btn('deploy',u.slot<36?'下阵':'上阵','btn small')+btn('sell','出售 '+price(League.sellPrice(u)),'darkbtn small')+btn('deselect',ic('close'),'x'):''
  let match=s.shop.find(k=>k!=null&&s.units.filter(u=>u.kind===k&&u.star===1).length===2)
- $('tip').textContent=battle||u?'':s.locked?'商店已锁定，下一回合保留':match!=null?'再招募 1 只'+DEX[match].names[0]+'可合成':s.round===1?'拖动换位 · 肉盾放前两排，远攻藏身后':team().length<s.cap&&s.units.length>team().length?'有空位，可拖入手牌或点「布阵」补齐':''
+ $('tip').textContent=battle||u?'':!s.units.length?'点击下方商店卡片，招募第一只宝可梦':!team().length?'将手牌拖到棋盘，或点「布阵」上阵':s.locked?'商店已锁定，下一回合保留':match!=null?'再招募 1 只'+DEX[match].names[0]+'可合成':s.round===1?'拖动换位 · 肉盾放前两排，远攻藏身后':team().length<s.cap&&s.units.length>team().length?'有空位，可拖入手牌或点「布阵」补齐':''
  for(let b of document.querySelectorAll('[data-slot]'))b.classList.toggle('picked',!!u&&u.slot===+b.dataset.slot)
 }
 
@@ -3283,7 +3329,7 @@ function hide(){
 }
 function help(){
  dialog('十人海岛联赛','<div class="center startHelp">'+(!battle?btn('practice',ic('shield')+'站位演练','lightbtn small'):'')+btn('syn','属性羁绊')+'</div><p>单人对阵九名电脑训练家，所有人从 100 点生命开始。每回合轮换对手，最后一名存活者夺冠。当前 '+s.wins+' 胜，最佳 '+best+' 胜。'+(persist?'已在本机自动保存。':'本机存档不可用。')+'</p><h3>看好对手，再布阵</h3><p>上方是对手，下方四排可用来部署。拖动换位，或先点一只再点目标格。开战时会保留你的站位。近战优先接敌，远攻隔格攻击。蓝色格表示选中肉盾可以保护的区域。</p><p>'+Arena.guardDesc+'侧翼和范围攻击可以绕开保护。</p>'+
- '<h3>招募与进化</h3><p>每盘从 '+DEX.length+' 条进化线中随机选 60 条。点商店卡片招募，长按看招式详情，有空位自动上场。三只同路线同星合成一只更高星的宝可梦，形态已达终点时只升星。普通攻击积攒能量，满能量释放技能。二星起解锁独立冷却的大招。招式按当前形态可学列表选择。少数招式有限的伙伴会强化原招。图鉴中的原表等级只用于标记来源。更换外形不改变招式。</p><p>点商店等级看概率。升级商店会立刻刷新，扩编只增加上阵名额，两者分别最高 10 级和 10 只。锁定可保留一轮，手动刷新和升级都会解除锁定。</p><h3>结算与收入</h3><p>失败扣血为基础值加上对方存活数和星级总和。基础值从 2 开始，每过 4 轮增加 1。每轮基础收入 11 金币，胜利额外 1，连胜 3 次和 5 次各再加 1。每存 10 金币获得 1 利息，上限 3。人数为单数时会有人轮空。</p><div class="center">'+(!localDisk?btn('hub','游戏中心'):'')+(!battle?btn('restart','重新开始'):'')+btn('close','继续','lightbtn small')+'</div>'+(supportsOffline?btn('download',offlineLabel,'darkbtn small loads'):'') ,'help')
+ '<h3>招募与进化</h3><p>开局只有 8 金币，棋盘和手牌都是空的。首店有 5 只可选，含肉盾和远攻。买入后自动上阵，初始上限 3 只，满员后放入手牌。至少上阵 1 只才能开战。</p><p>每盘从 '+DEX.length+' 条进化线中随机选 60 条。点商店卡片招募，长按看招式详情。三只同路线同星合成一只更高星的宝可梦，形态已达终点时只升星。普通攻击积攒能量，满能量释放技能。二星起解锁独立冷却的大招。招式按当前形态可学列表选择。少数招式有限的伙伴会强化原招。图鉴中的原表等级只用于标记来源。更换外形不改变招式。</p><p>点商店等级看概率。升级商店会立刻刷新，扩编只增加上阵名额，两者分别最高 10 级和 10 只。锁定可保留一轮，手动刷新和升级都会解除锁定。</p><h3>结算与收入</h3><p>失败扣血为基础值加上对方存活数和星级总和。基础值从 2 开始，每过 4 轮增加 1。每轮基础收入 11 金币，胜利额外 1，连胜 3 次和 5 次各再加 1。每存 10 金币获得 1 利息，上限 3。人数为单数时会有人轮空。</p><div class="center">'+(!localDisk?btn('hub','游戏中心'):'')+(!battle?btn('restart','重新开始'):'')+btn('close','继续','lightbtn small')+'</div>'+(supportsOffline?btn('download',offlineLabel,'darkbtn small loads'):'') ,'help')
 }
 function syn(){
  const n=Arena.bonuses(battle?.friends||team())
@@ -3325,7 +3371,7 @@ function ranking(){
  fromSummary=view==='summary'
  let rows=League.standings(s).map((t,i)=>{
    let p=t.id?s.ai[t.id]:s
-   return '<div class="ranking '+(!t.id?'me':'')+(!t.hp?' out':'')+'"><b>'+(t.rank||i+1)+'</b>'+actorPic(t.face)+'<strong>'+t.name+'</strong><span>店 '+p.shopLv+' 级</span><span>'+t.wins+' 胜</span><div class="rail"><i style="width:'+t.hp+'%"></i></div><b>'+ic('heart')+t.hp+'</b></div>'
+   return '<div class="ranking '+(!t.id?'me':'')+(!t.hp?' out':'')+'"><b>'+(t.rank||i+1)+'</b>'+trainerFace(t)+'<strong>'+t.name+'</strong><span>店 '+p.shopLv+' 级</span><span>'+t.wins+' 胜</span><div class="rail"><i style="width:'+t.hp+'%"></i></div><b>'+ic('heart')+t.hp+'</b></div>'
  }).join('')
  dialog(s.over?'最终排名':'联赛排名 · '+s.population+' 人在场',rows+(s.over?'':'<h3>本轮对阵</h3><div class="stats">'+s.pairs.map(([a,b])=>'<div class="stat">'+userName(a)+(b===null?' 轮空':' vs '+userName(b))+'</div>').join('')+'</div>'),'ranking')
 }
@@ -3450,7 +3496,7 @@ function spawnBattle(replay=false){
  if(battle||replay&&!last||!replay&&s.over)return
  const focus=(replay?last.focus:s.focus).slice(),spectator=focus[0]!==0
  const friends=replay?last.friends:League.lineup(s,focus[0]),foes=replay?last.foes:League.lineup(s,focus[1])
- if(!friends.length&&!spectator){say('请先上阵宝可梦');return}
+ if(!friends.length&&!spectator){say(s.units.length?'请先上阵宝可梦':'请先在商店招募宝可梦');return}
  const seed=replay?last.seed:[s.seed,s.round,s.attempt].join('-')
  const result=replay?Arena.simulate(friends,foes,seed):League.simulate(s)
  if(typeof result==='string'){say(result);return}
@@ -3799,7 +3845,7 @@ function action(id){
   appearance[id0]=v;save();let scroll=$('modal').scrollTop;render();showUnit(k,star);$('modal').scrollTop=scroll;return
  }
  if(id.startsWith('unit')){if(view==='book')bookScroll=$('modal').scrollTop;else if(view!=='unit')backView=false;showUnit(...id.slice(4).split('_').map(Number));return}
- if(id==='restart'){dialog('重新开始？','<p>会结束当前挑战并返回第 1 回合，最佳胜场会保留。</p><div class="center">'+btn('close','取消')+btn('reset','重新开始','lightbtn small')+'</div>','restart');return}
+ if(id==='restart'){dialog('重新开始？','<p>将结束当前挑战。新局从 8 金币、空场和空手牌开始，最佳胜场会保留。</p><div class="center">'+btn('close','取消')+btn('reset','重新开始','lightbtn small')+'</div>','restart');return}
  if(id==='reset'){practice=null;fromSummary=false;s=start();battle=null;last=null;sel=null;paused=false;hide();render();return}
  if(view||battle||s.over||s.playerOut)return
  let err,sound='tap',msg='',unit=s.units.find(u=>u.uid===sel)
